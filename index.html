@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>空手大会管理システム Ver.2.3</title>
+<style>
+  :root {
+    /* Windows 11 Mica/Fluent inspired palette */
+    --bg-base: #f3f3f3;
+    --bg-layer: #ffffff;
+    --bg-layer-alt: #f9f9f9;
+    --bg-hover: rgba(0, 0, 0, 0.04);
+    --bg-active: rgba(0, 0, 0, 0.07);
+    --text-primary: #1a1a1a;
+    --text-secondary: #5c5c5c;
+    --text-muted: #9e9e9e;
+    --border-color: #e5e5e5;
+    --border-strong: #d1d1d1;
+    
+    /* Accent & Domain Colors */
+    --accent: #0067c0;
+    --accent-hover: #005a9e;
+    --accent-light: #e5f1fb;
+    --aka-color: #d13438;
+    --aka-bg: #fde7e9;
+    --shiro-color: #484644;
+    --shiro-bg: #f3f2f1;
+    --win-red: #d13438;
+    --win-line: #d13438;
+    --lose-gray: #b3b0ad;
+    --pending-line: #c8c6c4;
+    --success: #107c10;
+    --success-bg: #dff6dd;
+    --warning: #797673;
+    --warning-bg: #fff4ce;
+
+    /* Layout & Elevation */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 24px rgba(0,0,0,0.14);
+    --sidebar-w: 240px;
+    --topbar-h: 56px;
+    --bottomnav-h: 64px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: "Segoe UI Variable", "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+
+  /* App Shell */
+  .app-shell {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* Sidebar (PC) */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--bg-base);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 100;
+    padding: 12px 8px;
+  }
+
+  .brand {
+    padding: 8px 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(135deg, var(--aka-color), #a4262c);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    box-shadow: var(--shadow-sm);
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .brand-ver {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .nav-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    cursor: pointer;
+    position: relative;
+    transition: background 0.15s;
+    user-select: none;
+    font-weight: 500;
+  }
+
+  .nav-item:hover {
+    background: var(--bg-hover);
+  }
+
+  .nav-item.active {
+    background: var(--bg-active);
+    font-weight: 600;
+  }
+
+  .nav-item.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+
+  .nav-icon {
+    width: 20px;
+    text-align: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .sidebar-footer {
+    padding: 12px 10px 4px;
+    border-top: 1px solid var(--border-color);
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+  }
+
+  /* Main Area */
+  .main-wrapper {
+    flex: 1;
+    margin-left: var(--sidebar-w);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* Topbar */
+  .topbar {
+    height: var(--topbar-h);
+    background: rgba(243, 243, 243, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    gap: 12px;
+  }
+
+  .page-heading {
+    font-size: 18px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .role-switcher {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-layer);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .role-switcher select {
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .role-badge {
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 99px;
+    font-weight: 600;
+  }
+  .role-admin { background: #fde7e9; color: #a4262c; }
+  .role-scorer { background: #e5f1fb; color: #004e8c; }
+  .role-public { background: #dff6dd; color: #0b5a0b; }
+
+  /* Demo Banner */
+  .demo-notice {
+    background: #fff4ce;
+    border-bottom: 1px solid #f2e09d;
+    color: #5c4b00;
+    font-size: 12px;
+    padding: 6px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Content */
+  .content {
+    padding: 20px;
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+    flex: 1;
+  }
+
+  .view-section {
+    display: none;
+    animation: fadeIn 0.18s ease-out;
+  }
+  .view-section.active {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Cards & Grid */
+  .card {
+    background: var(--bg-layer);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 16px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .kpi-card {
+    background: var(--bg-layer);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .kpi-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+
+  .kpi-value {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.1;
+  }
+
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+
+  .progress-bar {
+    height: 8px;
+    background: var(--bg-base);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    transition: width 0.3s ease;
+  }
+
+  /* Buttons & Inputs */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-layer);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+  .btn-danger {
+    background: var(--aka-color);
+    border-color: var(--aka-color);
+    color: #fff;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: #b52b2e;
+  }
+  .btn-sm {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .form-group label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .form-control {
+    padding: 7px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 13px;
+    background: var(--bg-layer);
+    color: var(--text-primary);
+    outline: none;
+  }
+  .form-control:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-light);
+  }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: middle;
+  }
+  th {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--bg-layer-alt);
+    white-space: nowrap;
+  }
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* Tags / Badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-aka { background: var(--aka-bg); color: var(--aka-color); border: 1px solid #f4c7ca; }
+  .badge-shiro { background: var(--shiro-bg); color: var(--shiro-color); border: 1px solid #d1d1d1; }
+  .badge-done { background: var(--success-bg); color: var(--success); }
+  .badge-pending { background: #f3f2f1; color: var(--text-secondary); }
+  .badge-kata { background: #e8def8; color: #4f378b; }
+  .badge-kumite { background: #e5f1fb; color: #004e8c; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 14px;
+    overflow-x: auto;
+  }
+  .tab-btn {
+    padding: 8px 14px;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* Tournament Bracket */
+  .bracket-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .bracket-viewport {
+    background: var(--bg-layer-alt);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    overflow: auto;
+    padding: 16px;
+    min-height: 460px;
+    position: relative;
+  }
+  .bracket-canvas {
+    position: relative;
+    width: 980px;
+    height: 480px;
+    transform-origin: top left;
+    transition: transform 0.2s ease;
+  }
+  .bracket-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 980px;
+    height: 480px;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .match-card {
+    position: absolute;
+    width: 220px;
+    background: var(--bg-layer);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    z-index: 2;
+    overflow: hidden;
+    transition: box-shadow 0.15s, border-color 0.15s;
+  }
+  .match-card:hover {
+    box-shadow: var(--shadow-md);
+  }
+  .match-card.editable {
+    cursor: pointer;
+  }
+  .match-card.completed {
+    border-color: #c8c6c4;
+  }
+  .match-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 8px;
+    background: var(--bg-layer-alt);
+    border-bottom: 1px solid var(--border-color);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+  .match-no-btn {
+    background: var(--accent-light);
+    color: var(--accent);
+    border: 1px solid #b3d6f5;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .match-no-btn:hover {
+    background: var(--accent);
+    color: #fff;
+  }
+  .match-slot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 8px;
+    gap: 6px;
+    font-size: 12px;
+    min-height: 36px;
+  }
+  .match-slot + .match-slot {
+    border-top: 1px solid var(--border-color);
+  }
+  .slot-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+  }
+  .color-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    font-size: 9px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .dot-aka { background: var(--aka-color); color: #fff; }
+  .dot-shiro { background: #ffffff; color: #333; border: 1px solid #999; }
+
+  .player-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .player-dojo {
+    font-size: 10px;
+    color: var(--text-secondary);
+    display: block;
+    line-height: 1.1;
+  }
+  .match-slot.winner .player-name {
+    color: #000000;
+    font-weight: 700;
+  }
+  .match-slot.loser .player-name {
+    color: #9e9e9e;
+    font-weight: 400;
+  }
+  .match-slot.loser .player-dojo {
+    color: #c0c0c0;
+  }
+  .result-mark {
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .mark-win { color: var(--win-red); }
+  .mark-lose { color: #9e9e9e; font-weight: 500; }
+
+  .champion-box {
+    position: absolute;
+    left: 785px;
+    top: 185px;
+    width: 175px;
+    background: #fffdf5;
+    border: 2px solid #e0a800;
+    border-radius: var(--radius-md);
+    padding: 12px;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    z-index: 2;
+  }
+  .champion-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #8a6500;
+    margin-bottom: 4px;
+  }
+  .champion-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1a1a1a;
+  }
+  .champion-dojo {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .round-label {
+    position: absolute;
+    top: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    width: 220px;
+    text-align: center;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 10px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .line-sample {
+    width: 28px;
+    height: 0;
+    display: inline-block;
+  }
+  .line-win { border-top: 3px solid var(--win-line); }
+  .line-lose { border-top: 2px solid var(--lose-gray); width: 16px; }
+  .line-pending { border-top: 2px dashed var(--pending-line); }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 16px;
+    backdrop-filter: blur(2px);
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal {
+    background: var(--bg-layer);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 460px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    animation: modalPop 0.16s ease-out;
+  }
+  @keyframes modalPop {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+  }
+  .modal-close:hover { background: var(--bg-hover); }
+  .modal-body {
+    padding: 18px;
+  }
+  .modal-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border-color);
+    background: var(--bg-layer-alt);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .winner-choice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    margin-bottom: 10px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .winner-choice:hover {
+    background: var(--bg-hover);
+  }
+  .winner-choice.selected {
+    border-color: var(--win-red);
+    background: #fff5f5;
+  }
+  .winner-choice input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--win-red);
+  }
+
+  .warning-box {
+    background: var(--warning-bg);
+    border: 1px solid #f2e09d;
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #5c4b00;
+    margin-top: 8px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #2b2b2b;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    box-shadow: var(--shadow-lg);
+    z-index: 300;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Bottom Navigation (Mobile) */
+  .bottom-nav {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--bottomnav-h);
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-color);
+    z-index: 110;
+    overflow-x: auto;
+    padding: 4px;
+    gap: 2px;
+  }
+  .bottom-nav-item {
+    flex: 0 0 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 500;
+    cursor: pointer;
+    gap: 2px;
+  }
+  .bottom-nav-item .nav-icon {
+    font-size: 18px;
+  }
+  .bottom-nav-item.active {
+    color: var(--accent);
+    background: var(--accent-light);
+    font-weight: 700;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main-wrapper { margin-left: 0; padding-bottom: var(--bottomnav-h); }
+    .bottom-nav { display: flex; }
+    .topbar { padding: 0 12px; }
+    .page-heading { font-size: 15px; }
+    .content { padding: 12px; }
+    .demo-notice { padding: 6px 12px; font-size: 11px; }
+    .toast { bottom: calc(var(--bottomnav-h) + 12px); right: 12px; left: 12px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- PC Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">空</div>
+      <div>
+        <div class="brand-title">空手大会管理システム</div>
+        <div class="brand-ver">Ver.2.3 (デモ版)</div>
+      </div>
+    </div>
+    <ul class="nav-list" id="sidebarNav"></ul>
+    <div class="sidebar-footer">
+      ローカル保存 (localStorage)<br>
+      ※GitHub Pages用 単一HTMLデモ
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    <header class="topbar">
+      <h1 class="page-heading" id="pageTitle">ダッシュボード</h1>
+      <div class="topbar-actions">
+        <div class="role-switcher" title="表示権限の切り替え">
+          <span>権限:</span>
+          <select id="roleSelect" aria-label="権限切り替え">
+            <option value="admin">管理者</option>
+            <option value="scorer">記録係</option>
+            <option value="public">一般閲覧者</option>
+          </select>
+          <span id="roleBadge" class="role-badge role-admin">管理者</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="demo-notice">
+      <span>⚠ 操作確認用デモ：GitHub Pages単体では、複数端末間のリアルタイム同期や安全な管理者認証は実現できません。データはブラウザ内に保存されます。</span>
+    </div>
+
+    <main class="content">
+      <!-- 1. ダッシュボード -->
+      <section id="view-dashboard" class="view-section active">
+        <div class="kpi-grid" id="dashboardKpis"></div>
+        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">種目別 進行状況</div>
+            </div>
+            <div id="dashboardProgressList"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">最近の確定試合</div>
+            </div>
+            <div id="dashboardRecentMatches"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 大会管理 -->
+      <section id="view-tournament-info" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">大会基本情報</div>
+            <button class="btn btn-primary btn-sm" id="saveTournamentBtn">保存する</button>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="infoName">大会名</label>
+              <input type="text" id="infoName" class="form-control">
+            </div>
+            <div class="form-group">
+              <label for="infoDate">開催日</label>
+              <input type="date" id="infoDate" class="form-control">
+            </div>
+            <div class="form-group">
+              <label for="infoVenue">会場</label>
+              <input type="text" id="infoVenue" class="form-control">
+            </div>
+            <div class="form-group">
+              <label for="infoOrganizer">主催</label>
+              <input type="text" id="infoOrganizer" class="form-control">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="infoNote">大会要項・備考</label>
+            <textarea id="infoNote" class="form-control" rows="3"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">登録種目・コート</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>種目</th>
+                  <th>形式</th>
+                  <th>参加人数</th>
+                  <th>試合数</th>
+                  <th>使用コート</th>
+                  <th>状態</th>
+                </tr>
+              </thead>
+              <tbody id="eventSummaryTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 選手管理 -->
+      <section id="view-players" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">選手一覧（8名・架空データ）</div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="text" id="playerSearch" class="form-control" placeholder="氏名・道場で検索..." style="width:180px;">
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>選手No.</th>
+                  <th>氏名</th>
+                  <th>所属道場</th>
+                  <th>学年/区分</th>
+                  <th>段位/級</th>
+                  <th>初期シード枠</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="playerTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. トーナメント -->
+      <section id="view-bracket" class="view-section">
+        <div class="card">
+          <div class="tabs" id="bracketTabs">
+            <button class="tab-btn active" data-event="kumite">組手（赤白表示）</button>
+            <button class="tab-btn" data-event="kata">型（赤白表示）</button>
+          </div>
+
+          <div class="bracket-toolbar">
+            <div>
+              <span class="badge badge-kumite" id="currentBracketBadge">組手</span>
+              <span style="font-size:12px; color:var(--text-secondary); margin-left:6px;" id="bracketHint">
+                試合No.（A-01～A-07）をタップして結果を入力できます
+              </span>
+            </div>
+            <div class="zoom-controls">
+              <button class="btn btn-sm" id="zoomOutBtn" title="縮小">－</button>
+              <button class="btn btn-sm" id="zoomFitBtn">全体表示</button>
+              <button class="btn btn-sm" id="zoomResetBtn">100%</button>
+              <button class="btn btn-sm" id="zoomInBtn" title="拡大">＋</button>
+              <span id="zoomLabel" style="font-size:12px; min-width:42px; text-align:right; color:var(--text-secondary);">100%</span>
+            </div>
+          </div>
+
+          <div class="bracket-viewport" id="bracketViewport">
+            <div class="bracket-canvas" id="bracketCanvas"></div>
+          </div>
+
+          <div class="legend">
+            <div class="legend-item"><span class="line-sample line-win"></span> 勝者の経路（赤太線）</div>
+            <div class="legend-item"><span class="line-sample line-lose"></span> 敗者の経路（短いグレー線）</div>
+            <div class="legend-item"><span class="line-sample line-pending"></span> 未確定の経路（グレー点線）</div>
+            <div class="legend-item"><span class="mark-win">✓ 勝利</span> 勝者（黒太字）</div>
+            <div class="legend-item"><span class="mark-lose">✕ 敗退</span> 敗者（薄いグレー）</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 試合進行 -->
+      <section id="view-progress" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">試合進行・結果入力一覧</div>
+            <div class="tabs" style="margin-bottom:0; border-bottom:none;" id="progressTabs">
+              <button class="tab-btn active" data-event="kumite">組手</button>
+              <button class="tab-btn" data-event="kata">型</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>試合No.</th>
+                  <th>ラウンド</th>
+                  <th>赤（AKA）</th>
+                  <th>白（SHIRO）</th>
+                  <th>状態</th>
+                  <th>勝者</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="progressTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. 成績一覧 -->
+      <section id="view-results" class="view-section">
+        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">組手 入賞結果</div>
+              <span class="badge badge-kumite">組手</span>
+            </div>
+            <div id="resultsKumite"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">型 入賞結果</div>
+              <span class="badge badge-kata">型</span>
+            </div>
+            <div id="resultsKata"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">確定済み試合ログ</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>種目</th>
+                  <th>試合No.</th>
+                  <th>ラウンド</th>
+                  <th>赤</th>
+                  <th>白</th>
+                  <th>勝者</th>
+                  <th>更新時刻</th>
+                </tr>
+              </thead>
+              <tbody id="resultsLogBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. 一般公開 -->
+      <section id="view-public" class="view-section">
+        <div class="card" style="background: linear-gradient(135deg, #ffffff, #f0f6fc); border-color: #c8def4;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+            <div>
+              <span class="badge role-public" style="margin-bottom:6px;">一般公開ビュー（閲覧専用プレビュー）</span>
+              <h2 id="pubTitle" style="font-size:20px; margin-bottom:4px;"></h2>
+              <div id="pubMeta" style="font-size:13px; color:var(--text-secondary);"></div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-sm" onclick="app.navigate('bracket')">トーナメント表を見る</button>
+              <button class="btn btn-sm btn-primary" onclick="app.navigate('results')">成績一覧を見る</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+          <div class="card">
+            <div class="card-header"><div class="card-title">組手 速報</div></div>
+            <div id="pubKumiteSummary"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">型 速報</div></div>
+            <div id="pubKataSummary"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. 設定 -->
+      <section id="view-settings" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">データ管理・デモ操作</div>
+          </div>
+          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">
+            このシステムはブラウザの <code>localStorage</code> にデータを保存します。操作確認後は初期状態へリセットできます。
+          </p>
+          <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            <button class="btn" id="exportJsonBtn">JSONエクスポート</button>
+            <button class="btn btn-danger" id="resetDataBtn">デモデータを初期化</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">権限仕様（デモ）</div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>権限</th>
+                <th>ダッシュボード / 成績 / 一般公開</th>
+                <th>試合結果の入力・訂正</th>
+                <th>大会情報・選手編集・初期化</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="role-badge role-admin">管理者</span></td>
+                <td>閲覧可</td>
+                <td>可</td>
+                <td>可</td>
+              </tr>
+              <tr>
+                <td><span class="role-badge role-scorer">記録係</span></td>
+                <td>閲覧可</td>
+                <td>可</td>
+                <td>不可</td>
+              </tr>
+              <tr>
+                <td><span class="role-badge role-public">一般閲覧者</span></td>
+                <td>閲覧可</td>
+                <td>不可（閲覧専用）</td>
+                <td>不可</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Mobile Bottom Nav -->
+<nav class="bottom-nav" id="bottomNav"></nav>
+
+<!-- Result Input Modal -->
+<div class="modal-backdrop" id="matchModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="matchModalTitle">試合結果入力</div>
+      <button class="modal-close" id="closeMatchModal" aria-label="閉じる">&times;</button>
+    </div>
+    <div class="modal-body" id="matchModalBody"></div>
+    <div class="modal-footer" id="matchModalFooter"></div>
+  </div>
+</div>
+
+<!-- Player Edit Modal -->
+<div class="modal-backdrop" id="playerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">選手情報の編集</div>
+      <button class="modal-close" id="closePlayerModal" aria-label="閉じる">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editPlayerId">
+      <div class="form-group">
+        <label for="editPlayerName">氏名</label>
+        <input type="text" id="editPlayerName" class="form-control">
+      </div>
+      <div class="form-group">
+        <label for="editPlayerDojo">所属道場</label>
+        <input type="text" id="editPlayerDojo" class="form-control">
+      </div>
+      <div class="form-group">
+        <label for="editPlayerRank">段位/級</label>
+        <input type="text" id="editPlayerRank" class="form-control">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" id="cancelPlayerModal">キャンセル</button>
+      <button class="btn btn-primary" id="savePlayerModal">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "karate_ms_v23_demo_data";
+
+  const NAV_ITEMS = [
+    { id: "dashboard", label: "ダッシュボード", icon: "📊" },
+    { id: "tournament-info", label: "大会管理", icon: "🏟️" },
+    { id: "players", label: "選手管理", icon: "🥋" },
+    { id: "bracket", label: "トーナメント", icon: "🏆" },
+    { id: "progress", label: "試合進行", icon: "⏱️" },
+    { id: "results", label: "成績一覧", icon: "🥇" },
+    { id: "public", label: "一般公開", icon: "🌐" },
+    { id: "settings", label: "設定", icon: "⚙️" }
+  ];
+
+  const MATCH_GRAPH = {
+    "A-01": { round: "1回戦", next: "A-05", nextSlot: "aka", col: 0, top: 28 },
+    "A-02": { round: "1回戦", next: "A-05", nextSlot: "shiro", col: 0, top: 138 },
+    "A-03": { round: "1回戦", next: "A-06", nextSlot: "aka", col: 0, top: 248 },
+    "A-04": { round: "1回戦", next: "A-06", nextSlot: "shiro", col: 0, top: 358 },
+    "A-05": { round: "準決勝", next: "A-07", nextSlot: "aka", col: 1, top: 83 },
+    "A-06": { round: "準決勝", next: "A-07", nextSlot: "shiro", col: 1, top: 303 },
+    "A-07": { round: "決勝", next: null, nextSlot: null, col: 2, top: 193 }
+  };
+
+  function createInitialState() {
+    const players = [
+      { id: "P1", no: "001", name: "佐藤 健太", dojo: "青空館", grade: "一般", rank: "初段" },
+      { id: "P2", no: "002", name: "鈴木 翔太", dojo: "誠心塾", grade: "一般", rank: "二段" },
+      { id: "P3", no: "003", name: "高橋 大輝", dojo: "松涛会", grade: "一般", rank: "1級" },
+      { id: "P4", no: "004", name: "田中 蓮", dojo: "拳友会", grade: "一般", rank: "初段" },
+      { id: "P5", no: "005", name: "伊藤 蒼", dojo: "武徳館", grade: "一般", rank: "二段" },
+      { id: "P6", no: "006", name: "渡辺 陸", dojo: "青空館", grade: "一般", rank: "初段" },
+      { id: "P7", no: "007", name: "山本 悠真", dojo: "誠心塾", grade: "一般", rank: "1級" },
+      { id: "P8", no: "008", name: "中村 陽向", dojo: "松涛会", grade: "一般", rank: "初段" }
+    ];
+
+    const emptyBracket = () => ({
+      "A-01": { aka: "P1", shiro: "P2", winner: null, updatedAt: null },
+      "A-02": { aka: "P3", shiro: "P4", winner: null, updatedAt: null },
+      "A-03": { aka: "P5", shiro: "P6", winner: null, updatedAt: null },
+      "A-04": { aka: "P7", shiro: "P8", winner: null, updatedAt: null },
+      "A-05": { aka: null, shiro: null, winner: null, updatedAt: null },
+      "A-06": { aka: null, shiro: null, winner: null, updatedAt: null },
+      "A-07": { aka: null, shiro: null, winner: null, updatedAt: null }
+    });
+
+    const kumite = emptyBracket();
+    // デモ確認しやすいよう1回戦を2試合だけ初期確定
+    kumite["A-01"].winner = "aka";
+    kumite["A-01"].updatedAt = "10:15";
+    kumite["A-05"].aka = "P1";
+    kumite["A-02"].winner = "shiro";
+    kumite["A-02"].updatedAt = "10:22";
+    kumite["A-05"].shiro = "P4";
+
+    return {
+      role: "admin",
+      tournament: {
+        name: "第18回 市民交流空手道選手権大会",
+        date: "2026-12-25",
+        venue: "中央総合体育館 第1アリーナ",
+        organizer: "市民空手道連盟",
+        note: "操作確認用のデモデータです。型・組手ともに赤白表示、A-01～A-07の8名トーナメントで動作確認できます。"
+      },
+      players,
+      brackets: {
+        kumite,
+        kata: emptyBracket()
+      }
+    };
+  }
+
+  let state = loadState();
+  let currentView = "dashboard";
+  let currentBracketEvent = "kumite";
+  let currentProgressEvent = "kumite";
+  let zoomScale = 1.0;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return createInitialState();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function getPlayer(id) {
+    if (!id) return null;
+    return state.players.find(p => p.id === id) || null;
+  }
+
+  function canEditResults() {
+    return state.role === "admin" || state.role === "scorer";
+  }
+
+  function isAdmin() {
+    return state.role === "admin";
+  }
+
+  function formatTimeNow() {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  function propagateWinner(eventKey, matchNo, winnerSide) {
+    const matches = state.brackets[eventKey];
+    const m = matches[matchNo];
+    const prevWinner = m.winner;
+
+    if (prevWinner === winnerSide) return { cleared: [] };
+
+    const cleared = [];
+    m.winner = winnerSide;
+    m.updatedAt = winnerSide ? formatTimeNow() : null;
+
+    const g = MATCH_GRAPH[matchNo];
+    if (g.next) {
+      const nextMatch = matches[g.next];
+      const newPlayerId = winnerSide ? m[winnerSide] : null;
+      nextMatch[g.nextSlot] = newPlayerId;
+
+      // 結果変更またはクリア時は後続試合を連鎖リセット
+      if (nextMatch.winner) {
+        nextMatch.winner = null;
+        nextMatch.updatedAt = null;
+        cleared.push(g.next);
+
+        const nextG = MATCH_GRAPH[g.next];
+        if (nextG.next) {
+          const finalMatch = matches[nextG.next];
+          finalMatch[nextG.nextSlot] = null;
+          if (finalMatch.winner) {
+            finalMatch.winner = null;
+            finalMatch.updatedAt = null;
+            cleared.push(nextG.next);
+          }
+        }
+      }
+    }
+    return { cleared };
+  }
+
+  function getStandings(eventKey) {
+    const matches = state.brackets[eventKey];
+    const finalM = matches["A-07"];
+    const semi1 = matches["A-05"];
+    const semi2 = matches["A-06"];
+
+    let first = null, second = null, third = [];
+    if (finalM.winner) {
+      first = getPlayer(finalM[finalM.winner]);
+      second = getPlayer(finalM[finalM.winner === "aka" ? "shiro" : "aka"]);
+    }
+    if (semi1.winner) {
+      third.push(getPlayer(semi1[semi1.winner === "aka" ? "shiro" : "aka"]));
+    }
+    if (semi2.winner) {
+      third.push(getPlayer(semi2[semi2.winner === "aka" ? "shiro" : "aka"]));
+    }
+    return { first, second, third };
+  }
+
+  /* Navigation & Shell */
+  function renderNav() {
+    const side = document.getElementById("sidebarNav");
+    const bottom = document.getElementById("bottomNav");
+    side.innerHTML = "";
+    bottom.innerHTML = "";
+
+    NAV_ITEMS.forEach(item => {
+      const li = document.createElement("li");
+      li.className = "nav-item" + (item.id === currentView ? " active" : "");
+      li.innerHTML = `<span class="nav-icon">${item.icon}</span><span>${item.label}</span>`;
+      li.onclick = () => navigate(item.id);
+      side.appendChild(li);
+
+      const bi = document.createElement("div");
+      bi.className = "bottom-nav-item" + (item.id === currentView ? " active" : "");
+      bi.innerHTML = `<span class="nav-icon">${item.icon}</span><span>${item.label.length > 5 ? item.label.slice(0, 5) : item.label}</span>`;
+      bi.onclick = () => navigate(item.id);
+      bottom.appendChild(bi);
+    });
+  }
+
+  function navigate(viewId) {
+    currentView = viewId;
+    document.querySelectorAll(".view-section").forEach(sec => sec.classList.remove("active"));
+    document.getElementById(`view-${viewId}`).classList.add("active");
+    const navObj = NAV_ITEMS.find(n => n.id === viewId);
+    document.getElementById("pageTitle").textContent = navObj ? navObj.label : "";
+    renderNav();
+    renderCurrentView();
+    if (viewId === "bracket") applyAutoFitOnSmallScreen();
+  }
+
+  function renderCurrentView() {
+    updateRoleUI();
+    renderDashboard();
+    renderTournamentInfo();
+    renderPlayers();
+    renderBracket();
+    renderProgress();
+    renderResults();
+    renderPublic();
+    renderSettings();
+  }
+
+  function updateRoleUI() {
+    const sel = document.getElementById("roleSelect");
+    sel.value = state.role;
+    const badge = document.getElementById("roleBadge");
+    badge.className = "role-badge";
+    if (state.role === "admin") {
+      badge.classList.add("role-admin");
+      badge.textContent = "管理者";
+    } else if (state.role === "scorer") {
+      badge.classList.add("role-scorer");
+      badge.textContent = "記録係";
+    } else {
+      badge.classList.add("role-public");
+      badge.textContent = "一般閲覧者";
+    }
+  }
+
+  /* 1. Dashboard */
+  function renderDashboard() {
+    const kDone = Object.values(state.brackets.kumite).filter(m => m.winner).length;
+    const tDone = Object.values(state.brackets.kata).filter(m => m.winner).length;
+    const totalMatches = 14;
+    const doneMatches = kDone + tDone;
+    const pct = Math.round((doneMatches / totalMatches) * 100);
+
+    document.getElementById("dashboardKpis").innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">登録選手数</div>
+        <div class="kpi-value">${state.players.length}<span style="font-size:14px; font-weight:500;"> 名</span></div>
+        <div class="kpi-sub">組手・型 共通エントリー</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">全試合進行率</div>
+        <div class="kpi-value">${pct}<span style="font-size:14px; font-weight:500;"> %</span></div>
+        <div class="kpi-sub">${doneMatches} / ${totalMatches} 試合完了</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">組手 確定試合</div>
+        <div class="kpi-value">${kDone}<span style="font-size:14px; font-weight:500;"> / 7</span></div>
+        <div class="kpi-sub">${state.brackets.kumite["A-07"].winner ? "優勝決定済み" : "進行中"}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">型 確定試合</div>
+        <div class="kpi-value">${tDone}<span style="font-size:14px; font-weight:500;"> / 7</span></div>
+        <div class="kpi-sub">${state.brackets.kata["A-07"].winner ? "優勝決定済み" : "進行中"}</div>
+      </div>
+    `;
+
+    document.getElementById("dashboardProgressList").innerHTML = `
+      <div style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600;">
+          <span>組手（A-01～A-07）</span><span>${kDone} / 7</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${Math.round(kDone/7*100)}%"></div></div>
+      </div>
+      <div>
+        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600;">
+          <span>型（A-01～A-07）</span><span>${tDone} / 7</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${Math.round(tDone/7*100)}%; background:#6b4ea8;"></div></div>
+      </div>
+    `;
+
+    const recent = [];
+    ["kumite", "kata"].forEach(ev => {
+      Object.entries(state.brackets[ev]).forEach(([no, m]) => {
+        if (m.winner) {
+          recent.push({ ev, no, m, time: m.updatedAt || "--:--" });
+        }
+      });
+    });
+    recent.sort((a, b) => b.time.localeCompare(a.time));
+
+    const recentEl = document.getElementById("dashboardRecentMatches");
+    if (recent.length === 0) {
+      recentEl.innerHTML = `<div style="color:var(--text-secondary); font-size:13px;">まだ確定した試合はありません。</div>`;
+    } else {
+      recentEl.innerHTML = recent.slice(0, 5).map(r => {
+        const w = getPlayer(r.m[r.m.winner]);
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border-color); font-size:13px;">
+            <div>
+              <span class="badge ${r.ev === 'kumite' ? 'badge-kumite' : 'badge-kata'}">${r.ev === 'kumite' ? '組手' : '型'}</span>
+              <strong>${r.no}</strong> 勝者: <strong style="color:var(--win-red);">✓ ${w ? w.name : "-"}</strong>
+            </div>
+            <span style="color:var(--text-secondary); font-size:12px;">${r.time}</span>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+
+  /* 2. Tournament Info */
+  function renderTournamentInfo() {
+    document.getElementById("infoName").value = state.tournament.name;
+    document.getElementById("infoDate").value = state.tournament.date;
+    document.getElementById("infoVenue").value = state.tournament.venue;
+    document.getElementById("infoOrganizer").value = state.tournament.organizer;
+    document.getElementById("infoNote").value = state.tournament.note;
+
+    const editable = isAdmin();
+    ["infoName", "infoDate", "infoVenue", "infoOrganizer", "infoNote"].forEach(id => {
+      document.getElementById(id).disabled = !editable;
+    });
+    document.getElementById("saveTournamentBtn").disabled = !editable;
+
+    const kDone = Object.values(state.brackets.kumite).filter(m => m.winner).length;
+    const tDone = Object.values(state.brackets.kata).filter(m => m.winner).length;
+    document.getElementById("eventSummaryTable").innerHTML = `
+      <tr>
+        <td><strong>組手</strong></td>
+        <td>8名トーナメント（赤白）</td>
+        <td>8名</td>
+        <td>7試合（A-01～A-07）</td>
+        <td>第1コート</td>
+        <td><span class="badge ${kDone === 7 ? 'badge-done' : 'badge-pending'}">${kDone === 7 ? '終了' : `進行中 (${kDone}/7)`}</span></td>
+      </tr>
+      <tr>
+        <td><strong>型</strong></td>
+        <td>8名トーナメント（赤白）</td>
+        <td>8名</td>
+        <td>7試合（A-01～A-07）</td>
+        <td>第2コート</td>
+        <td><span class="badge ${tDone === 7 ? 'badge-done' : 'badge-pending'}">${tDone === 7 ? '終了' : `進行中 (${tDone}/7)`}</span></td>
+      </tr>
+    `;
+  }
+
+  /* 3. Players */
+  function renderPlayers() {
+    const q = (document.getElementById("playerSearch").value || "").trim().toLowerCase();
+    const tbody = document.getElementById("playerTableBody");
+    const editable = isAdmin();
+    const slots = ["A-01 赤", "A-01 白", "A-02 赤", "A-02 白", "A-03 赤", "A-03 白", "A-04 赤", "A-04 白"];
+
+    tbody.innerHTML = state.players
+      .filter(p => !q || p.name.toLowerCase().includes(q) || p.dojo.toLowerCase().includes(q))
+      .map((p, idx) => `
+        <tr>
+          <td>${p.no}</td>
+          <td><strong>${p.name}</strong></td>
+          <td>${p.dojo}</td>
+          <td>${p.grade}</td>
+          <td>${p.rank}</td>
+          <td><span class="badge ${idx % 2 === 0 ? 'badge-aka' : 'badge-shiro'}">${slots[idx] || '-'}</span></td>
+          <td>
+            <button class="btn btn-sm" ${editable ? '' : 'disabled'} onclick="app.openPlayerEdit('${p.id}')">編集</button>
+          </td>
+        </tr>
+      `).join("");
+  }
+
+  /* 4. Tournament Bracket */
+  function renderBracket() {
+    const canvas = document.getElementById("bracketCanvas");
+    const matches = state.brackets[currentBracketEvent];
+
+    const badge = document.getElementById("currentBracketBadge");
+    badge.className = "badge " + (currentBracketEvent === "kumite" ? "badge-kumite" : "badge-kata");
+    badge.textContent = currentBracketEvent === "kumite" ? "組手" : "型";
+
+    document.getElementById("bracketHint").textContent = canEditResults()
+      ? "試合No.（A-01～A-07）をタップして結果を入力・訂正できます"
+      : "閲覧専用モード（結果を入力するには権限を管理者または記録係に切り替えてください）";
+
+    const colX = [16, 286, 536];
+    const cardW = 220;
+    const cardH = 98;
+
+    let html = `
+      <div class="round-label" style="left:${colX[0]}px;">1回戦（A-01～A-04）</div>
+      <div class="round-label" style="left:${colX[1]}px;">準決勝（A-05・A-06）</div>
+      <div class="round-label" style="left:${colX[2]}px;">決勝（A-07）</div>
+    `;
+
+    // SVG Paths
+    const svgPaths = [];
+    const addLine = (x1, y1, x2, y2, type) => {
+      if (type === "win") {
+        svgPaths.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d13438" stroke-width="3.5" stroke-linecap="square" />`);
+      } else if (type === "lose") {
+        svgPaths.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#b3b0ad" stroke-width="2" stroke-linecap="square" />`);
+      } else {
+        svgPaths.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c8c6c4" stroke-width="2" stroke-dasharray="5,4" />`);
+      }
+    };
+
+    // Match connections
+    Object.entries(MATCH_GRAPH).forEach(([no, g]) => {
+      const m = matches[no];
+      const startX = colX[g.col] + cardW;
+      const akaY = g.top + 43;
+      const shiroY = g.top + 79;
+      const midY = g.top + 61;
+
+      if (g.next) {
+        const ng = MATCH_GRAPH[g.next];
+        const endX = colX[ng.col];
+        const targetY = g.nextSlot === "aka" ? ng.top + 43 : ng.top + 79;
+        const elbowX = startX + 26;
+
+        if (!m.winner) {
+          addLine(startX, midY, elbowX, midY, "pending");
+          addLine(elbowX, midY, elbowX, targetY, "pending");
+          addLine(elbowX, targetY, endX, targetY, "pending");
+        } else {
+          const isAkaWin = m.winner === "aka";
+          // Winner full red path
+          const winY = isAkaWin ? akaY : shiroY;
+          const loseY = isAkaWin ? shiroY : akaY;
+
+          addLine(startX, winY, elbowX, winY, "win");
+          addLine(elbowX, winY, elbowX, targetY, "win");
+          addLine(elbowX, targetY, endX, targetY, "win");
+
+          // Loser short gray line
+          addLine(startX, loseY, startX + 18, loseY, "lose");
+        }
+      } else {
+        // Final -> Champion box
+        const champX = 785;
+        if (!m.winner) {
+          addLine(startX, midY, champX, midY, "pending");
+        } else {
+          const isAkaWin = m.winner === "aka";
+          const winY = isAkaWin ? akaY : shiroY;
+          const loseY = isAkaWin ? shiroY : akaY;
+          addLine(startX, winY, champX, winY, "win");
+          addLine(startX, loseY, startX + 18, loseY, "lose");
+        }
+      }
+    });
+
+    html += `<svg class="bracket-svg" viewBox="0 0 980 480">${svgPaths.join("")}</svg>`;
+
+    // Match cards
+    Object.entries(MATCH_GRAPH).forEach(([no, g]) => {
+      const m = matches[no];
+      const akaP = getPlayer(m.aka);
+      const shiroP = getPlayer(m.shiro);
+      const canClick = canEditResults();
+
+      const slotHtml = (side, p) => {
+        const isWin = m.winner === side;
+        const isLose = m.winner && m.winner !== side;
+        const cls = isWin ? "winner" : (isLose ? "loser" : "");
+        const mark = isWin
+          ? `<span class="result-mark mark-win">✓ 勝利</span>`
+          : (isLose ? `<span class="result-mark mark-lose">✕ 敗退</span>` : ``);
+
+        return `
+          <div class="match-slot ${cls}">
+            <div class="slot-left">
+              <span class="color-dot ${side === 'aka' ? 'dot-aka' : 'dot-shiro'}">${side === 'aka' ? '赤' : '白'}</span>
+              <div style="min-width:0; overflow:hidden;">
+                <div class="player-name">${p ? p.name : '未定'}</div>
+                ${p ? `<span class="player-dojo">${p.dojo}</span>` : ''}
+              </div>
+            </div>
+            ${mark}
+          </div>
+        `;
+      };
+
+      html += `
+        <div class="match-card ${m.winner ? 'completed' : ''} ${canClick ? 'editable' : ''}"
+             style="left:${colX[g.col]}px; top:${g.top}px;"
+             onclick="app.openMatchModal('${currentBracketEvent}', '${no}')">
+          <div class="match-header">
+            <button type="button" class="match-no-btn" onclick="event.stopPropagation(); app.openMatchModal('${currentBracketEvent}', '${no}')">${no}</button>
+            <span>${m.winner ? '確定済' : '未確定'}</span>
+          </div>
+          ${slotHtml("aka", akaP)}
+          ${slotHtml("shiro", shiroP)}
+        </div>
+      `;
+    });
+
+    // Champion Box
+    const finalM = matches["A-07"];
+    const champ = finalM.winner ? getPlayer(finalM[finalM.winner]) : null;
+    html += `
+      <div class="champion-box">
+        <div class="champion-label">🏆 優勝</div>
+        <div class="champion-name">${champ ? champ.name : '未確定'}</div>
+        <div class="champion-dojo">${champ ? champ.dojo : '決勝結果待ち'}</div>
+      </div>
+    `;
+
+    canvas.innerHTML = html;
+    applyZoom();
+  }
+
+  function applyZoom() {
+    const canvas = document.getElementById("bracketCanvas");
+    canvas.style.transform = `scale(${zoomScale})`;
+    document.getElementById("zoomLabel").textContent = `${Math.round(zoomScale * 100)}%`;
+  }
+
+  function fitBracket() {
+    const vp = document.getElementById("bracketViewport");
+    const availW = vp.clientWidth - 36;
+    if (availW > 0) {
+      zoomScale = Math.min(1.0, Math.max(0.45, availW / 980));
+      applyZoom();
+    }
+  }
+
+  function applyAutoFitOnSmallScreen() {
+    if (window.innerWidth < 1024) {
+      setTimeout(fitBracket, 60);
+    }
+  }
+
+  /* 5. Progress */
+  function renderProgress() {
+    const matches = state.brackets[currentProgressEvent];
+    const tbody = document.getElementById("progressTableBody");
+    const editable = canEditResults();
+
+    tbody.innerHTML = Object.keys(MATCH_GRAPH).map(no => {
+      const m = matches[no];
+      const g = MATCH_GRAPH[no];
+      const akaP = getPlayer(m.aka);
+      const shiroP = getPlayer(m.shiro);
+      const winP = m.winner ? getPlayer(m[m.winner]) : null;
+
+      return `
+        <tr>
+          <td><strong>${no}</strong></td>
+          <td>${g.round}</td>
+          <td><span class="badge badge-aka">赤</span> ${akaP ? akaP.name : '<span style="color:var(--text-muted)">未定</span>'}</td>
+          <td><span class="badge badge-shiro">白</span> ${shiroP ? shiroP.name : '<span style="color:var(--text-muted)">未定</span>'}</td>
+          <td><span class="badge ${m.winner ? 'badge-done' : 'badge-pending'}">${m.winner ? '確定' : '未確定'}</span></td>
+          <td>${winP ? `<strong style="color:var(--win-red);">✓ ${winP.name}</strong>` : '-'}</td>
+          <td>
+            <button class="btn btn-sm btn-primary" ${editable ? '' : 'disabled'} onclick="app.openMatchModal('${currentProgressEvent}', '${no}')">
+              ${m.winner ? '訂正' : '入力'}
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  /* 6. Results */
+  function renderResults() {
+    const renderStandingsCard = (ev, targetId) => {
+      const s = getStandings(ev);
+      document.getElementById(targetId).innerHTML = `
+        <div style="display:flex; flex-direction:column; gap:10px; font-size:14px;">
+          <div style="display:flex; justify-content:space-between; padding:8px 10px; background:#fffdf0; border:1px solid #f0e1a0; border-radius:6px;">
+            <strong>🥇 優勝</strong>
+            <span>${s.first ? `<strong>${s.first.name}</strong> (${s.first.dojo})` : '<span style="color:var(--text-muted);">未確定</span>'}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:8px 10px; background:#f8f8f8; border:1px solid #e0e0e0; border-radius:6px;">
+            <strong>🥈 準優勝</strong>
+            <span>${s.second ? `<strong>${s.second.name}</strong> (${s.second.dojo})` : '<span style="color:var(--text-muted);">未確定</span>'}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; padding:8px 10px; background:#fdf6f0; border:1px solid #ebd5c5; border-radius:6px;">
+            <strong>🥉 第3位</strong>
+            <span>${s.third.length ? s.third.map(p => `${p.name} (${p.dojo})`).join(" / ") : '<span style="color:var(--text-muted);">未確定</span>'}</span>
+          </div>
+        </div>
+      `;
+    };
+    renderStandingsCard("kumite", "resultsKumite");
+    renderStandingsCard("kata", "resultsKata");
+
+    const rows = [];
+    ["kumite", "kata"].forEach(ev => {
+      Object.entries(state.brackets[ev]).forEach(([no, m]) => {
+        if (m.winner) {
+          const akaP = getPlayer(m.aka);
+          const shiroP = getPlayer(m.shiro);
+          const winP = getPlayer(m[m.winner]);
+          rows.push(`
+            <tr>
+              <td><span class="badge ${ev === 'kumite' ? 'badge-kumite' : 'badge-kata'}">${ev === 'kumite' ? '組手' : '型'}</span></td>
+              <td><strong>${no}</strong></td>
+              <td>${MATCH_GRAPH[no].round}</td>
+              <td>${akaP ? akaP.name : '-'}</td>
+              <td>${shiroP ? shiroP.name : '-'}</td>
+              <td><strong style="color:var(--win-red);">✓ ${winP ? winP.name : '-'}</strong></td>
+              <td>${m.updatedAt || '-'}</td>
+            </tr>
+          `);
+        }
+      });
+    });
+
+    document.getElementById("resultsLogBody").innerHTML = rows.length
+      ? rows.join("")
+      : `<tr><td colspan="7" style="text-align:center; color:var(--text-secondary);">確定済みの試合はまだありません。</td></tr>`;
+  }
+
+  /* 7. Public */
+  function renderPublic() {
+    document.getElementById("pubTitle").textContent = state.tournament.name;
+    document.getElementById("pubMeta").textContent = `${state.tournament.date} ｜ ${state.tournament.venue} ｜ 主催: ${state.tournament.organizer}`;
+
+    const summary = (ev, targetId) => {
+      const done = Object.values(state.brackets[ev]).filter(m => m.winner).length;
+      const s = getStandings(ev);
+      document.getElementById(targetId).innerHTML = `
+        <div style="font-size:13px; color:var(--text-secondary); margin-bottom:8px;">試合進行: <strong>${done} / 7</strong> 試合確定</div>
+        <div style="font-size:14px;">優勝: <strong>${s.first ? s.first.name : '決定待ち'}</strong></div>
+        <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;">準優勝: ${s.second ? s.second.name : '決定待ち'}</div>
+      `;
+    };
+    summary("kumite", "pubKumiteSummary");
+    summary("kata", "pubKataSummary");
+  }
+
+  /* 8. Settings */
+  function renderSettings() {
+    document.getElementById("resetDataBtn").disabled = !isAdmin();
+  }
+
+  /* Modals */
+  function openMatchModal(eventKey, matchNo) {
+    const m = state.brackets[eventKey][matchNo];
+    const g = MATCH_GRAPH[matchNo];
+    const akaP = getPlayer(m.aka);
+    const shiroP = getPlayer(m.shiro);
+    const title = `${eventKey === 'kumite' ? '組手' : '型'} ${matchNo}（${g.round}）結果入力`;
+    document.getElementById("matchModalTitle").textContent = title;
+
+    const body = document.getElementById("matchModalBody");
+    const footer = document.getElementById("matchModalFooter");
+
+    if (!canEditResults()) {
+      body.innerHTML = `<p style="font-size:13px;">現在の権限は<strong>一般閲覧者</strong>です。結果の入力・訂正を行うには、右上の権限切り替えから「管理者」または「記録係」を選択してください。</p>`;
+      footer.innerHTML = `<button class="btn" onclick="app.closeMatchModal()">閉じる</button>`;
+      document.getElementById("matchModal").classList.add("open");
+      return;
+    }
+
+    if (!akaP || !shiroP) {
+      body.innerHTML = `<p style="font-size:13px;">両選手がまだ確定していないため、結果を入力できません。先に前ラウンドの試合結果を入力してください。</p>`;
+      footer.innerHTML = `<button class="btn" onclick="app.closeMatchModal()">閉じる</button>`;
+      document.getElementById("matchModal").classList.add("open");
+      return;
+    }
+
+    let selected = m.winner || "";
+    const hasDownstream = g.next && state.brackets[eventKey][g.next].winner;
+
+    body.innerHTML = `
+      <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">勝者を選択してください。</p>
+      <label class="winner-choice ${selected === 'aka' ? 'selected' : ''}" id="choiceAka">
+        <input type="radio" name="winnerRadio" value="aka" ${selected === 'aka' ? 'checked' : ''}>
+        <span class="color-dot dot-aka">赤</span>
+        <div>
+          <div style="font-weight:700;">${akaP.name}</div>
+          <div style="font-size:11px; color:var(--text-secondary);">${akaP.dojo}</div>
+        </div>
+      </label>
+      <label class="winner-choice ${selected === 'shiro' ? 'selected' : ''}" id="choiceShiro">
+        <input type="radio" name="winnerRadio" value="shiro" ${selected === 'shiro' ? 'checked' : ''}>
+        <span class="color-dot dot-shiro">白</span>
+        <div>
+          <div style="font-weight:700;">${shiroP.name}</div>
+          <div style="font-size:11px; color:var(--text-secondary);">${shiroP.dojo}</div>
+        </div>
+      </label>
+      ${hasDownstream ? `<div class="warning-box">⚠ この試合の結果を変更・クリアすると、後続の試合（${g.next}以降）の結果も自動的にリセットされます。</div>` : ''}
+    `;
+
+    footer.innerHTML = `
+      ${m.winner ? `<button class="btn btn-danger" id="clearMatchBtn" style="margin-right:auto;">結果クリア</button>` : ''}
+      <button class="btn" onclick="app.closeMatchModal()">キャンセル</button>
+      <button class="btn btn-primary" id="saveMatchBtn">確定する</button>
+    `;
+
+    const updateChoiceStyle = () => {
+      const val = document.querySelector('input[name="winnerRadio"]:checked')?.value;
+      document.getElementById("choiceAka").classList.toggle("selected", val === "aka");
+      document.getElementById("choiceShiro").classList.toggle("selected", val === "shiro");
+    };
+    body.querySelectorAll('input[name="winnerRadio"]').forEach(r => r.addEventListener("change", updateChoiceStyle));
+
+    document.getElementById("saveMatchBtn").onclick = () => {
+      const val = document.querySelector('input[name="winnerRadio"]:checked')?.value;
+      if (!val) {
+        showToast("勝者を選択してください");
+        return;
+      }
+      const res = propagateWinner(eventKey, matchNo, val);
+      saveState();
+      closeMatchModal();
+      renderCurrentView();
+      if (res.cleared.length > 0) {
+        showToast(`${matchNo} を更新（後続 ${res.cleared.join(", ")} をリセット）`);
+      } else {
+        showToast(`${matchNo} の結果を確定しました`);
+      }
+    };
+
+    const clearBtn = document.getElementById("clearMatchBtn");
+    if (clearBtn) {
+      clearBtn.onclick = () => {
+        const res = propagateWinner(eventKey, matchNo, null);
+        saveState();
+        closeMatchModal();
+        renderCurrentView();
+        showToast(`${matchNo} の結果をクリアしました`);
+      };
+    }
+
+    document.getElementById("matchModal").classList.add("open");
+  }
+
+  function closeMatchModal() {
+    document.getElementById("matchModal").classList.remove("open");
+  }
+
+  function openPlayerEdit(playerId) {
+    if (!isAdmin()) return;
+    const p = getPlayer(playerId);
+    if (!p) return;
+    document.getElementById("editPlayerId").value = p.id;
+    document.getElementById("editPlayerName").value = p.name;
+    document.getElementById("editPlayerDojo").value = p.dojo;
+    document.getElementById("editPlayerRank").value = p.rank;
+    document.getElementById("playerModal").classList.add("open");
+  }
+
+  function closePlayerModal() {
+    document.getElementById("playerModal").classList.remove("open");
+  }
+
+  /* Event Bindings */
+  document.getElementById("roleSelect").addEventListener("change", (e) => {
+    state.role = e.target.value;
+    saveState();
+    renderCurrentView();
+    showToast(`表示権限を「${e.target.options[e.target.selectedIndex].text}」に切り替えました`);
+  });
+
+  document.getElementById("saveTournamentBtn").addEventListener("click", () => {
+    if (!isAdmin()) return;
+    state.tournament.name = document.getElementById("infoName").value.trim() || state.tournament.name;
+    state.tournament.date = document.getElementById("infoDate").value;
+    state.tournament.venue = document.getElementById("infoVenue").value.trim();
+    state.tournament.organizer = document.getElementById("infoOrganizer").value.trim();
+    state.tournament.note = document.getElementById("infoNote").value.trim();
+    saveState();
+    renderPublic();
+    showToast("大会基本情報を保存しました");
+  });
+
+  document.getElementById("playerSearch").addEventListener("input", renderPlayers);
+
+  document.querySelectorAll("#bracketTabs .tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#bracketTabs .tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentBracketEvent = btn.dataset.event;
+      renderBracket();
+    });
+  });
+
+  document.querySelectorAll("#progressTabs .tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#progressTabs .tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentProgressEvent = btn.dataset.event;
+      renderProgress();
+    });
+  });
+
+  document.getElementById("zoomInBtn").addEventListener("click", () => { zoomScale = Math.min(1.4, zoomScale + 0.15); applyZoom(); });
+  document.getElementById("zoomOutBtn").addEventListener("click", () => { zoomScale = Math.max(0.4, zoomScale - 0.15); applyZoom(); });
+  document.getElementById("zoomResetBtn").addEventListener("click", () => { zoomScale = 1.0; applyZoom(); });
+  document.getElementById("zoomFitBtn").addEventListener("click", fitBracket);
+
+  document.getElementById("closeMatchModal").addEventListener("click", closeMatchModal);
+  document.getElementById("matchModal").addEventListener("click", (e) => { if (e.target.id === "matchModal") closeMatchModal(); });
+
+  document.getElementById("closePlayerModal").addEventListener("click", closePlayerModal);
+  document.getElementById("cancelPlayerModal").addEventListener("click", closePlayerModal);
+  document.getElementById("savePlayerModal").addEventListener("click", () => {
+    const id = document.getElementById("editPlayerId").value;
+    const p = getPlayer(id);
+    if (p) {
+      p.name = document.getElementById("editPlayerName").value.trim() || p.name;
+      p.dojo = document.getElementById("editPlayerDojo").value.trim() || p.dojo;
+      p.rank = document.getElementById("editPlayerRank").value.trim() || p.rank;
+      saveState();
+      closePlayerModal();
+      renderCurrentView();
+      showToast("選手情報を更新しました");
+    }
+  });
+
+  document.getElementById("exportJsonBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "karate_demo_data.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("JSONファイルをエクスポートしました");
+  });
+
+  document.getElementById("resetDataBtn").addEventListener("click", () => {
+    if (!isAdmin()) return;
+    if (confirm("デモデータを初期状態に戻しますか？")) {
+      state = createInitialState();
+      saveState();
+      renderCurrentView();
+      showToast("デモデータを初期化しました");
+    }
+  });
+
+  // Expose minimal API for inline handlers
+  window.app = {
+    navigate,
+    openMatchModal,
+    closeMatchModal,
+    openPlayerEdit
+  };
+
+  // Init
+  renderNav();
+  renderCurrentView();
+})();
+</script>
+</body>
+</html>
