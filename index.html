@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>空手大会管理システム Ver.2.4</title>
+<title>空手大会管理システム Ver.2.5</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
   :root {
     --bg-base: #f3f3f3;
@@ -30,8 +31,10 @@
     --pending-line: #c8c6c4;
     --success: #107c10;
     --success-bg: #dff6dd;
-    --warning: #797673;
     --warning-bg: #fff4ce;
+    --warning-border: #f2e09d;
+    --error-bg: #fde7e9;
+    --error-border: #f4b8bd;
 
     --radius-sm: 4px;
     --radius-md: 8px;
@@ -44,12 +47,7 @@
     --bottomnav-h: 66px;
   }
 
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    -webkit-tap-highlight-color: transparent;
-  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
   body {
     font-family: "Segoe UI Variable", "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
@@ -63,24 +61,14 @@
   .app-shell { display: flex; min-height: 100vh; }
 
   .sidebar {
-    width: var(--sidebar-w);
-    background: var(--bg-base);
-    border-right: 1px solid var(--border-color);
-    display: flex;
-    flex-direction: column;
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    z-index: 100;
-    padding: 12px 8px;
+    width: var(--sidebar-w); background: var(--bg-base); border-right: 1px solid var(--border-color);
+    display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; padding: 12px 8px;
   }
   .brand { padding: 8px 12px 16px; display: flex; align-items: center; gap: 10px; }
   .brand-icon {
     width: 32px; height: 32px; border-radius: var(--radius-md);
     background: linear-gradient(135deg, var(--aka-color), #a4262c);
-    color: #fff; display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: 16px; box-shadow: var(--shadow-sm); flex-shrink: 0;
+    color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0;
   }
   .brand-title { font-size: 14px; font-weight: 600; line-height: 1.2; }
   .brand-ver { font-size: 11px; color: var(--text-secondary); }
@@ -88,23 +76,21 @@
   .nav-list { list-style: none; display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
   .nav-item {
     display: flex; align-items: center; gap: 12px; padding: 10px 12px;
-    border-radius: var(--radius-md); color: var(--text-primary); cursor: pointer;
-    position: relative; transition: background 0.15s; user-select: none; font-weight: 500;
+    border-radius: var(--radius-md); cursor: pointer; position: relative; font-weight: 500; user-select: none;
   }
   .nav-item:hover { background: var(--bg-hover); }
   .nav-item.active { background: var(--bg-active); font-weight: 600; }
   .nav-item.active::before {
-    content: ""; position: absolute; left: 0; top: 10px; bottom: 10px;
-    width: 3px; border-radius: 2px; background: var(--accent);
+    content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--accent);
   }
   .nav-icon { width: 20px; text-align: center; font-size: 16px; flex-shrink: 0; }
   .sidebar-footer { padding: 12px 10px 4px; border-top: 1px solid var(--border-color); font-size: 11px; color: var(--text-secondary); line-height: 1.4; }
 
   .main-wrapper { flex: 1; margin-left: var(--sidebar-w); display: flex; flex-direction: column; min-width: 0; }
   .topbar {
-    height: var(--topbar-h); background: rgba(243, 243, 243, 0.88); backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border-color); display: flex; align-items: center;
-    justify-content: space-between; padding: 0 20px; position: sticky; top: 0; z-index: 90; gap: 12px;
+    height: var(--topbar-h); background: rgba(243, 243, 243, 0.9); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; position: sticky; top: 0; z-index: 90; gap: 12px;
   }
   .page-heading { font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
@@ -112,21 +98,21 @@
     display: flex; align-items: center; gap: 6px; background: var(--bg-layer);
     border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 4px 8px; font-size: 12px;
   }
-  .role-switcher select { border: none; background: transparent; font-family: inherit; font-size: 12px; font-weight: 600; color: var(--text-primary); outline: none; cursor: pointer; }
+  .role-switcher select { border: none; background: transparent; font-family: inherit; font-size: 12px; font-weight: 600; outline: none; cursor: pointer; }
   .role-badge { font-size: 11px; padding: 2px 6px; border-radius: 99px; font-weight: 600; }
   .role-admin { background: #fde7e9; color: #a4262c; }
   .role-scorer { background: #e5f1fb; color: #004e8c; }
   .role-public { background: #dff6dd; color: #0b5a0b; }
 
   .demo-notice {
-    background: #fff4ce; border-bottom: 1px solid #f2e09d; color: #5c4b00;
-    font-size: 12px; padding: 6px 20px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--warning-bg); border-bottom: 1px solid var(--warning-border); color: #5c4b00;
+    font-size: 12px; padding: 6px 20px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   }
 
-  .content { padding: 20px; max-width: 1400px; width: 100%; margin: 0 auto; flex: 1; }
-  .view-section { display: none; animation: fadeIn 0.18s ease-out; }
+  .content { padding: 20px; max-width: 1440px; width: 100%; margin: 0 auto; flex: 1; }
+  .view-section { display: none; animation: fadeIn 0.16s ease-out; }
   .view-section.active { display: block; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 
   .card { background: var(--bg-layer); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-sm); margin-bottom: 16px; }
   .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
@@ -135,27 +121,27 @@
   .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
   .kpi-card { background: var(--bg-layer); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-sm); }
   .kpi-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
-  .kpi-value { font-size: 26px; font-weight: 700; color: var(--text-primary); line-height: 1.1; }
+  .kpi-value { font-size: 26px; font-weight: 700; line-height: 1.1; }
   .kpi-sub { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
 
   .progress-bar { height: 8px; background: var(--bg-base); border-radius: 99px; overflow: hidden; margin-top: 8px; }
-  .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.3s ease; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.25s ease; }
 
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     padding: 7px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
-    background: var(--bg-layer); color: var(--text-primary); font-family: inherit;
-    font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.12s, border-color 0.12s; white-space: nowrap;
+    background: var(--bg-layer); color: var(--text-primary); font-family: inherit; font-size: 13px;
+    font-weight: 500; cursor: pointer; white-space: nowrap;
   }
   .btn:hover:not(:disabled) { background: var(--bg-hover); }
-  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn:disabled { opacity: 0.48; cursor: not-allowed; }
   .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
   .btn-danger { background: var(--aka-color); border-color: var(--aka-color); color: #fff; }
   .btn-danger:hover:not(:disabled) { background: #b52b2e; }
   .btn-sm { padding: 4px 10px; font-size: 12px; }
 
-  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
   .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
   .form-group label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
   .form-control {
@@ -166,9 +152,10 @@
 
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+  th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
   th { font-size: 12px; font-weight: 600; color: var(--text-secondary); background: var(--bg-layer-alt); white-space: nowrap; }
   tr:last-child td { border-bottom: none; }
+  tr.row-error { background: #fff4f5; }
 
   .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; white-space: nowrap; }
   .badge-aka { background: var(--aka-bg); color: var(--aka-color); border: 1px solid #f4c7ca; }
@@ -177,12 +164,12 @@
   .badge-pending { background: #f3f2f1; color: var(--text-secondary); }
   .badge-kata { background: #e8def8; color: #4f378b; }
   .badge-kumite { background: #e5f1fb; color: #004e8c; }
+  .badge-warn { background: var(--warning-bg); color: #6b5600; }
 
   .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border-color); margin-bottom: 14px; overflow-x: auto; }
   .tab-btn {
     padding: 8px 14px; border: none; background: transparent; font-family: inherit;
-    font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer;
-    border-bottom: 2px solid transparent; white-space: nowrap;
+    font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap;
   }
   .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
 
@@ -193,11 +180,11 @@
     background: var(--bg-layer-alt); border: 1px solid var(--border-color);
     border-radius: var(--radius-md); overflow: auto; padding: 16px; min-height: 460px; position: relative;
   }
-  .bracket-stage { position: relative; width: 980px; height: 480px; }
-  .bracket-canvas { position: relative; width: 980px; height: 480px; transform-origin: top left; transition: transform 0.16s ease; }
-  .bracket-svg { position: absolute; top: 0; left: 0; width: 980px; height: 480px; pointer-events: none; z-index: 1; }
+  .bracket-stage { position: relative; }
+  .bracket-canvas { position: relative; transform-origin: top left; transition: transform 0.14s ease; }
+  .bracket-svg { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 1; }
   .match-card {
-    position: absolute; width: 220px; background: var(--bg-layer); border: 1px solid var(--border-strong);
+    position: absolute; width: 224px; background: var(--bg-layer); border: 1px solid var(--border-strong);
     border-radius: var(--radius-md); box-shadow: var(--shadow-sm); z-index: 2; overflow: hidden;
   }
   .match-card:hover { box-shadow: var(--shadow-md); }
@@ -211,7 +198,7 @@
     border-radius: 4px; padding: 1px 6px; font-size: 11px; font-weight: 700; cursor: pointer;
   }
   .match-no-btn:hover { background: var(--accent); color: #fff; }
-  .match-slot { display: flex; align-items: center; justify-content: space-between; padding: 7px 8px; gap: 6px; font-size: 12px; height: 38px; }
+  .match-slot { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; gap: 6px; font-size: 12px; height: 40px; }
   .match-slot + .match-slot { border-top: 1px solid var(--border-color); }
   .slot-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
   .color-dot { width: 18px; height: 18px; border-radius: 4px; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -227,15 +214,13 @@
   .mark-lose { color: #9e9e9e; font-weight: 500; }
 
   .champion-box {
-    position: absolute; left: 785px; top: 196px; width: 179px; height: 108px;
-    background: #fffdf5; border: 2px solid #e0a800; border-radius: var(--radius-md);
-    padding: 12px; text-align: center; display: flex; flex-direction: column; justify-content: center;
-    box-shadow: var(--shadow-sm); z-index: 2;
+    position: absolute; width: 184px; min-height: 108px; background: #fffdf5; border: 2px solid #e0a800;
+    border-radius: var(--radius-md); padding: 12px; text-align: center; display: flex; flex-direction: column; justify-content: center; z-index: 2;
   }
   .champion-label { font-size: 11px; font-weight: 700; color: #8a6500; margin-bottom: 4px; }
-  .champion-name { font-size: 15px; font-weight: 700; color: #1a1a1a; }
+  .champion-name { font-size: 15px; font-weight: 700; }
   .champion-dojo { font-size: 11px; color: var(--text-secondary); }
-  .round-label { position: absolute; top: 0; font-size: 12px; font-weight: 700; color: var(--text-secondary); width: 220px; text-align: center; }
+  .round-label { position: absolute; top: 0; font-size: 12px; font-weight: 700; color: var(--text-secondary); width: 224px; text-align: center; }
 
   .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-top: 10px; }
   .legend-item { display: flex; align-items: center; gap: 6px; }
@@ -244,7 +229,7 @@
   .line-lose { border-top: 2px solid var(--lose-gray); width: 16px; }
   .line-pending { border-top: 2px dashed var(--pending-line); }
 
-  /* Large Red/White Buttons */
+  /* Large Aka/Shiro Buttons */
   .winner-choice-big {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 16px; border-radius: var(--radius-lg); border: 2.5px solid var(--border-strong);
@@ -257,21 +242,22 @@
   .choice-side-tag { font-size: 15px; font-weight: 800; padding: 6px 12px; border-radius: var(--radius-md); flex-shrink: 0; }
   .aka-btn .choice-side-tag { background: var(--aka-color); color: #fff; }
   .shiro-btn .choice-side-tag { background: #fff; color: #222; border: 1.5px solid #666; }
-  .choice-check { font-size: 16px; font-weight: 800; color: var(--win-red); }
+  .choice-check { font-size: 15px; font-weight: 800; color: var(--win-red); }
   .confirm-panel { background: #f0f6fc; border: 1.5px solid var(--accent); border-radius: var(--radius-md); padding: 14px; }
+
+  .warning-box { background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; color: #5c4b00; margin-top: 10px; }
+  .error-box { background: var(--error-bg); border: 1px solid var(--error-border); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; color: #8c1d22; margin-top: 10px; }
+  .preview-box { background: var(--bg-layer-alt); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 12px; font-size: 13px; margin-top: 10px; }
 
   /* Modals */
   .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.48); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; backdrop-filter: blur(2px); }
   .modal-backdrop.open { display: flex; }
-  .modal { background: var(--bg-layer); border-radius: var(--radius-lg); width: 100%; max-width: 480px; box-shadow: var(--shadow-lg); overflow: hidden; }
+  .modal { background: var(--bg-layer); border-radius: var(--radius-lg); width: 100%; max-width: 640px; box-shadow: var(--shadow-lg); overflow: hidden; }
   .modal-header { padding: 14px 18px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; }
   .modal-title { font-size: 16px; font-weight: 600; }
   .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--text-secondary); padding: 2px 8px; border-radius: var(--radius-sm); }
   .modal-body { padding: 18px; max-height: 75vh; overflow-y: auto; }
   .modal-footer { padding: 12px 18px; border-top: 1px solid var(--border-color); background: var(--bg-layer-alt); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-
-  .warning-box { background: var(--warning-bg); border: 1px solid #f2e09d; border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; color: #5c4b00; margin-top: 10px; }
-  .preview-box { background: var(--bg-layer-alt); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 12px; font-size: 13px; margin-top: 10px; }
 
   .toast {
     position: fixed; bottom: 24px; right: 24px; background: #2b2b2b; color: #fff;
@@ -318,16 +304,16 @@
       <div class="brand-icon">空</div>
       <div>
         <div class="brand-title">空手大会管理システム</div>
-        <div class="brand-ver">Ver.2.4 (デモ版)</div>
+        <div class="brand-ver">Ver.2.5 (デモ版)</div>
       </div>
     </div>
     <ul class="nav-list" id="sidebarNav"></ul>
-    <div class="sidebar-footer">保存キー: karate_ms_v23_demo_data<br>※GitHub Pages用 単一HTMLデモ</div>
+    <div class="sidebar-footer">保存キー: karate_ms_v23_demo_data<br>※デモ権限切替は認証ではありません</div>
   </aside>
 
   <div class="main-wrapper">
     <header class="topbar">
-      <h1 class="page-heading" id="pageTitle">ダッシュボード</h1>
+      <h1 class="page-heading" id="pageTitle">🏠 ダッシュボード</h1>
       <div class="topbar-actions">
         <div class="role-switcher">
           <span>権限:</span>
@@ -342,18 +328,20 @@
     </header>
 
     <div class="demo-notice">
-      <span>⚠ 操作確認用デモ：GitHub Pages単体では複数端末間の同期や安全な管理者認証は実現できません。JSONの検証・事前確認インポートに対応しています。</span>
+      <span>⚠ 操作確認用デモ：権限切替は実際の認証ではなく、GitHub Pages単体では複数端末同期はできません。実選手の個人情報は公開リポジトリへ保存しないでください。</span>
     </div>
 
     <main class="content">
+      <!-- 1. ダッシュボード -->
       <section id="view-dashboard" class="view-section active">
         <div class="kpi-grid" id="dashboardKpis"></div>
         <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
-          <div class="card"><div class="card-header"><div class="card-title">種目別 進行状況</div></div><div id="dashboardProgressList"></div></div>
+          <div class="card"><div class="card-header"><div class="card-title">カテゴリー別 進行状況</div></div><div id="dashboardProgressList"></div></div>
           <div class="card"><div class="card-header"><div class="card-title">最近の確定試合</div></div><div id="dashboardRecentMatches"></div></div>
         </div>
       </section>
 
+      <!-- 2. 大会管理 + カテゴリー管理 -->
       <section id="view-tournament-info" class="view-section">
         <div class="card">
           <div class="card-header"><div class="card-title">大会基本情報</div><button class="btn btn-primary btn-sm" id="saveTournamentBtn">保存する</button></div>
@@ -363,44 +351,109 @@
             <div class="form-group"><label for="infoVenue">会場</label><input type="text" id="infoVenue" class="form-control"></div>
             <div class="form-group"><label for="infoOrganizer">主催</label><input type="text" id="infoOrganizer" class="form-control"></div>
           </div>
-          <div class="form-group"><label for="infoNote">大会要項・備考</label><textarea id="infoNote" class="form-control" rows="3"></textarea></div>
+          <div class="form-group"><label for="infoNote">大会要項・備考</label><textarea id="infoNote" class="form-control" rows="2"></textarea></div>
         </div>
+
         <div class="card">
-          <div class="card-header"><div class="card-title">登録種目・コート</div></div>
+          <div class="card-header">
+            <div class="card-title">カテゴリー管理（型・組手別）</div>
+            <button class="btn btn-primary btn-sm" id="addCategoryBtn">+ カテゴリー追加</button>
+          </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>種目</th><th>形式</th><th>参加人数</th><th>試合数</th><th>使用コート</th><th>状態</th></tr></thead>
-              <tbody id="eventSummaryTable"></tbody>
+              <thead><tr><th>種目</th><th>カテゴリー名</th><th>学年・年齢</th><th>性別</th><th>階級条件</th><th>抽選方式</th><th>参加数</th><th>操作</th></tr></thead>
+              <tbody id="categoryTableBody"></tbody>
             </table>
           </div>
         </div>
       </section>
 
+      <!-- 3. 選手管理 + Excel一括取込 -->
       <section id="view-players" class="view-section">
         <div class="card">
           <div class="card-header">
-            <div class="card-title">選手一覧（8名・架空データ）</div>
-            <input type="text" id="playerSearch" class="form-control" placeholder="氏名・道場で検索..." style="width:180px;">
+            <div class="card-title">Excel一括取込（.xlsx / .xls / .csv）</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-sm" id="downloadTemplateBtn">① 専用テンプレートDL</button>
+              <button class="btn btn-sm btn-primary" id="importTemplateBtn">① テンプレート一括登録</button>
+              <button class="btn btn-sm" id="importExistingBtn">② 既存Excel取込（列対応付）</button>
+              <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display:none;">
+            </div>
+          </div>
+          <div id="excelMapperPanel" style="display:none;" class="preview-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <div><strong id="excelFileLabel">取込ファイル</strong> <span id="excelModeBadge" class="badge badge-kumite"></span></div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <select id="excelSaveMode" class="form-control" style="padding:4px 8px; font-size:12px;">
+                  <option value="upsert">既存更新＋新規追加（No.一致時）</option>
+                  <option value="insert">新規追加のみ</option>
+                </select>
+                <button class="btn btn-sm btn-primary" id="applyExcelImportBtn">検証済み行を登録</button>
+                <button class="btn btn-sm" id="cancelExcelPanelBtn">閉じる</button>
+              </div>
+            </div>
+            <div id="excelMappingGrid" class="form-grid" style="margin-bottom:10px;"></div>
+            <div id="excelValidationSummary"></div>
+            <div class="table-wrap" style="margin-top:8px;">
+              <table>
+                <thead><tr><th>行</th><th>状態</th><th>No.</th><th>氏名</th><th>フリガナ</th><th>道場</th><th>学年/年齢</th><th>性別</th><th>段位/級</th><th>種目</th><th>型Cat</th><th>組手Cat</th><th>エラー理由</th></tr></thead>
+                <tbody id="excelPreviewBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">選手一覧（10項目対応）</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="text" id="playerSearch" class="form-control" placeholder="No.・氏名・フリガナ・道場で検索..." style="width:240px;">
+              <button class="btn btn-primary btn-sm" id="addPlayerBtn">+ 新規登録</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>選手No.</th><th>氏名</th><th>所属道場</th><th>学年/区分</th><th>段位/級</th><th>初期シード枠</th><th>操作</th></tr></thead>
+              <thead><tr><th>1.No.</th><th>2.氏名</th><th>3.フリガナ</th><th>4.所属道場</th><th>5.学年/年齢</th><th>6.性別</th><th>7.段位/級</th><th>8.種目</th><th>9.カテゴリー(型/組手)</th><th>10.シード(型/組手)</th><th>操作</th></tr></thead>
               <tbody id="playerTableBody"></tbody>
             </table>
           </div>
         </div>
       </section>
 
+      <!-- 4. トーナメント作成・表示 -->
       <section id="view-bracket" class="view-section">
         <div class="card">
-          <div class="tabs" id="bracketTabs">
-            <button class="tab-btn active" data-event="kumite">組手（赤白表示）</button>
-            <button class="tab-btn" data-event="kata">型（赤白表示）</button>
+          <div class="card-header">
+            <div class="card-title">トーナメント作成・抽選設定</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <select id="bracketCategorySelect" class="form-control" style="min-width:220px;"></select>
+              <select id="drawModeSelect" class="form-control">
+                <option value="avoid_dojo">同門初戦回避＋シード/BYE</option>
+                <option value="random">完全ランダム抽選＋シード/BYE</option>
+              </select>
+              <button class="btn btn-sm" id="generateBracketBtn">抽選プレビュー生成</button>
+              <button class="btn btn-sm btn-primary" id="confirmBracketBtn">組み合わせ確定</button>
+            </div>
           </div>
+          <div id="bracketDrawAlert"></div>
+          <div id="manualSwapBar" style="display:none; margin-top:10px;" class="preview-box">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <strong style="font-size:12px;">手動調整（1回戦枠入替）:</strong>
+              <select id="swapMatchA" class="form-control" style="font-size:12px; padding:4px 8px;"></select>
+              <select id="swapSlotA" class="form-control" style="font-size:12px; padding:4px 8px;"><option value="aka">赤</option><option value="shiro">白</option></select>
+              <span>⇄</span>
+              <select id="swapMatchB" class="form-control" style="font-size:12px; padding:4px 8px;"></select>
+              <select id="swapSlotB" class="form-control" style="font-size:12px; padding:4px 8px;"><option value="aka">赤</option><option value="shiro">白</option></select>
+              <button class="btn btn-sm" id="executeSwapBtn">入替実行</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
           <div class="bracket-toolbar">
             <div>
               <span class="badge badge-kumite" id="currentBracketBadge">組手</span>
-              <span style="font-size:12px; color:var(--text-secondary); margin-left:6px;" id="bracketHint">試合No.（A-01～A-07）をタップして結果を入力できます</span>
+              <span style="font-size:12px; color:var(--text-secondary); margin-left:6px;" id="bracketHint">試合No.をタップして結果を入力できます</span>
             </div>
             <div class="zoom-controls">
               <button class="btn btn-sm" id="zoomOutBtn">－</button>
@@ -425,14 +478,12 @@
         </div>
       </section>
 
+      <!-- 5. 試合進行 -->
       <section id="view-progress" class="view-section">
         <div class="card">
           <div class="card-header">
             <div class="card-title">試合進行・結果入力一覧</div>
-            <div class="tabs" style="margin-bottom:0; border-bottom:none;" id="progressTabs">
-              <button class="tab-btn active" data-event="kumite">組手</button>
-              <button class="tab-btn" data-event="kata">型</button>
-            </div>
+            <select id="progressCategorySelect" class="form-control" style="min-width:220px;"></select>
           </div>
           <div class="table-wrap">
             <table>
@@ -443,22 +494,21 @@
         </div>
       </section>
 
+      <!-- 6. 成績一覧 -->
       <section id="view-results" class="view-section">
-        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));">
-          <div class="card"><div class="card-header"><div class="card-title">組手 入賞結果</div><span class="badge badge-kumite">組手</span></div><div id="resultsKumite"></div></div>
-          <div class="card"><div class="card-header"><div class="card-title">型 入賞結果</div><span class="badge badge-kata">型</span></div><div id="resultsKata"></div></div>
-        </div>
+        <div id="resultsCardsGrid" class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));"></div>
         <div class="card">
           <div class="card-header"><div class="card-title">確定済み試合ログ</div></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>種目</th><th>試合No.</th><th>ラウンド</th><th>赤</th><th>白</th><th>勝者</th><th>更新時刻</th></tr></thead>
+              <thead><tr><th>カテゴリー</th><th>試合No.</th><th>ラウンド</th><th>赤</th><th>白</th><th>勝者</th><th>更新時刻</th></tr></thead>
               <tbody id="resultsLogBody"></tbody>
             </table>
           </div>
         </div>
       </section>
 
+      <!-- 7. 一般公開 -->
       <section id="view-public" class="view-section">
         <div class="card" style="background: linear-gradient(135deg, #ffffff, #f0f6fc); border-color: #c8def4;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
@@ -473,17 +523,15 @@
             </div>
           </div>
         </div>
-        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
-          <div class="card"><div class="card-header"><div class="card-title">組手 速報</div></div><div id="pubKumiteSummary"></div></div>
-          <div class="card"><div class="card-header"><div class="card-title">型 速報</div></div><div id="pubKataSummary"></div></div>
-        </div>
+        <div id="pubCategoryGrid" class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));"></div>
       </section>
 
+      <!-- 8. 設定 -->
       <section id="view-settings" class="view-section">
         <div class="card">
-          <div class="card-header"><div class="card-title">データ管理・デモ操作</div></div>
+          <div class="card-header"><div class="card-title">データ管理・互換インポート</div></div>
           <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">
-            このシステムはブラウザの <code>localStorage</code> にデータを保存します。JSONインポート時は構造検証と事前確認を行います。
+            保存キー <code>karate_ms_v23_demo_data</code> を使用します。Ver.2.4 / Ver.2.5 JSONの整合性検証・事前確認インポートに対応し、失敗時は既存データを保持します。
           </p>
           <div style="display:flex; flex-wrap:wrap; gap:10px;">
             <button class="btn" id="exportJsonBtn">JSONエクスポート</button>
@@ -492,11 +540,10 @@
             <button class="btn btn-danger" id="resetDataBtn">デモデータを初期化</button>
           </div>
         </div>
-
         <div class="card">
           <div class="card-header"><div class="card-title">権限仕様（デモ）</div></div>
           <table>
-            <thead><tr><th>権限</th><th>閲覧</th><th>試合結果の入力・訂正</th><th>編集・インポート・初期化</th></tr></thead>
+            <thead><tr><th>権限</th><th>閲覧</th><th>試合結果入力・訂正</th><th>選手/Cat/抽選/取込/初期化</th></tr></thead>
             <tbody>
               <tr><td><span class="role-badge role-admin">管理者</span></td><td>可</td><td>可</td><td>可</td></tr>
               <tr><td><span class="role-badge role-scorer">記録係</span></td><td>可</td><td>可</td><td>不可</td></tr>
@@ -514,10 +561,7 @@
 <!-- Match Modal -->
 <div class="modal-backdrop" id="matchModal">
   <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title" id="matchModalTitle">試合結果入力</div>
-      <button class="modal-close" id="closeMatchModal">&times;</button>
-    </div>
+    <div class="modal-header"><div class="modal-title" id="matchModalTitle">試合結果入力</div><button class="modal-close" id="closeMatchModal">&times;</button></div>
     <div class="modal-body" id="matchModalBody"></div>
     <div class="modal-footer" id="matchModalFooter"></div>
   </div>
@@ -526,48 +570,61 @@
 <!-- Player Modal -->
 <div class="modal-backdrop" id="playerModal">
   <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title">選手情報の編集</div>
-      <button class="modal-close" id="closePlayerModal">&times;</button>
-    </div>
+    <div class="modal-header"><div class="modal-title" id="playerModalTitle">選手登録・編集</div><button class="modal-close" id="closePlayerModal">&times;</button></div>
     <div class="modal-body">
       <input type="hidden" id="editPlayerId">
-      <div class="form-group"><label for="editPlayerName">氏名</label><input type="text" id="editPlayerName" class="form-control"></div>
-      <div class="form-group"><label for="editPlayerDojo">所属道場</label><input type="text" id="editPlayerDojo" class="form-control"></div>
-      <div class="form-group"><label for="editPlayerRank">段位/級</label><input type="text" id="editPlayerRank" class="form-control"></div>
+      <div class="form-grid">
+        <div class="form-group"><label for="pNo">1. 選手No.</label><input type="text" id="pNo" class="form-control"></div>
+        <div class="form-group"><label for="pName">2. 氏名</label><input type="text" id="pName" class="form-control"></div>
+        <div class="form-group"><label for="pKana">3. フリガナ</label><input type="text" id="pKana" class="form-control"></div>
+        <div class="form-group"><label for="pDojo">4. 所属道場</label><input type="text" id="pDojo" class="form-control"></div>
+        <div class="form-group"><label for="pGrade">5. 学年・年齢</label><input type="text" id="pGrade" class="form-control"></div>
+        <div class="form-group"><label for="pGender">6. 性別</label><select id="pGender" class="form-control"><option value="男子">男子</option><option value="女子">女子</option><option value="混合">混合</option></select></div>
+        <div class="form-group"><label for="pRank">7. 段位・級</label><input type="text" id="pRank" class="form-control"></div>
+        <div class="form-group"><label for="pEvents">8. 参加種目</label><div style="display:flex; gap:12px; padding-top:6px;"><label><input type="checkbox" id="pEvKata"> 型</label><label><input type="checkbox" id="pEvKumite"> 組手</label></div></div>
+        <div class="form-group"><label for="pCatKata">9a. カテゴリー（型）</label><select id="pCatKata" class="form-control"></select></div>
+        <div class="form-group"><label for="pCatKumite">9b. カテゴリー（組手）</label><select id="pCatKumite" class="form-control"></select></div>
+        <div class="form-group"><label for="pSeedKata">10a. シード（型）</label><select id="pSeedKata" class="form-control"><option value="0">なし</option><option value="1">第1シード</option><option value="2">第2シード</option><option value="3">第3シード</option><option value="4">第4シード</option></select></div>
+        <div class="form-group"><label for="pSeedKumite">10b. シード（組手）</label><select id="pSeedKumite" class="form-control"><option value="0">なし</option><option value="1">第1シード</option><option value="2">第2シード</option><option value="3">第3シード</option><option value="4">第4シード</option></select></div>
+      </div>
     </div>
-    <div class="modal-footer">
-      <button class="btn" id="cancelPlayerModal">キャンセル</button>
-      <button class="btn btn-primary" id="savePlayerModal">保存</button>
-    </div>
+    <div class="modal-footer"><button class="btn" id="cancelPlayerModal">キャンセル</button><button class="btn btn-primary" id="savePlayerModal">保存</button></div>
   </div>
 </div>
 
-<!-- Import Confirm Modal -->
-<div class="modal-backdrop" id="importModal">
+<!-- Category Modal -->
+<div class="modal-backdrop" id="categoryModal">
   <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title">JSONインポート事前確認</div>
-      <button class="modal-close" id="closeImportModal">&times;</button>
+    <div class="modal-header"><div class="modal-title" id="categoryModalTitle">カテゴリー登録・編集</div><button class="modal-close" id="closeCategoryModal">&times;</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="editCategoryId">
+      <div class="form-grid">
+        <div class="form-group"><label for="catEvent">種目</label><select id="catEvent" class="form-control"><option value="kumite">組手</option><option value="kata">型</option></select></div>
+        <div class="form-group"><label for="catName">カテゴリー名</label><input type="text" id="catName" class="form-control" placeholder="例: 一般男子組手"></div>
+        <div class="form-group"><label for="catAge">学年・年齢条件</label><input type="text" id="catAge" class="form-control" placeholder="例: 一般 / 小学5-6年"></div>
+        <div class="form-group"><label for="catGender">性別条件</label><select id="catGender" class="form-control"><option value="男子">男子</option><option value="女子">女子</option><option value="混合">混合</option></select></div>
+        <div class="form-group"><label for="catWeight">階級条件</label><input type="text" id="catWeight" class="form-control" placeholder="例: 無差別 / -65kg"></div>
+        <div class="form-group"><label for="catDrawMode">抽選方式</label><select id="catDrawMode" class="form-control"><option value="avoid_dojo">同門初戦回避＋シード/BYE</option><option value="random">完全ランダム抽選＋シード/BYE</option></select></div>
+      </div>
     </div>
-    <div class="modal-body" id="importModalBody"></div>
-    <div class="modal-footer">
-      <button class="btn" id="cancelImportModal">キャンセル</button>
-      <button class="btn btn-primary" id="confirmImportModal">この内容で上書き反映</button>
-    </div>
+    <div class="modal-footer"><button class="btn" id="cancelCategoryModal">キャンセル</button><button class="btn btn-primary" id="saveCategoryModal">保存</button></div>
   </div>
 </div>
 
-<!-- Other Menu Modal (Mobile) -->
+<!-- Impact / Import Confirm Modal -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="confirmModalTitle">確認</div><button class="modal-close" id="closeConfirmModal">&times;</button></div>
+    <div class="modal-body" id="confirmModalBody"></div>
+    <div class="modal-footer"><button class="btn" id="cancelConfirmModal">キャンセル</button><button class="btn btn-danger" id="execConfirmModal">実行する</button></div>
+  </div>
+</div>
+
+<!-- Other Menu Modal -->
 <div class="modal-backdrop" id="otherMenuModal">
   <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title">その他のメニュー</div>
-      <button class="modal-close" id="closeOtherMenuModal">&times;</button>
-    </div>
-    <div class="modal-body">
-      <div class="other-menu-grid" id="otherMenuGrid"></div>
-    </div>
+    <div class="modal-header"><div class="modal-title">その他のメニュー</div><button class="modal-close" id="closeOtherMenuModal">&times;</button></div>
+    <div class="modal-body"><div class="other-menu-grid" id="otherMenuGrid"></div></div>
   </div>
 </div>
 
@@ -576,319 +633,395 @@
 <script>
 (() => {
   const STORAGE_KEY = "karate_ms_v23_demo_data";
-  const MATCH_IDS = ["A-01", "A-02", "A-03", "A-04", "A-05", "A-06", "A-07"];
 
   const NAV_ITEMS = [
-    { id: "dashboard", label: "ダッシュボード", short: "ホーム", icon: "📊" },
-    { id: "tournament-info", label: "大会管理", short: "大会", icon: "🏟️" },
-    { id: "players", label: "選手管理", short: "選手", icon: "🥋" },
+    { id: "dashboard", label: "ダッシュボード", short: "ホーム", icon: "🏠" },
+    { id: "tournament-info", label: "大会管理", short: "大会", icon: "🥋" },
+    { id: "players", label: "選手管理", short: "選手", icon: "👥" },
     { id: "bracket", label: "トーナメント", short: "対戦表", icon: "🏆" },
-    { id: "progress", label: "試合進行", short: "進行", icon: "⏱️" },
+    { id: "progress", label: "試合進行", short: "進行", icon: "🥊" },
     { id: "results", label: "成績一覧", short: "成績", icon: "🥇" },
     { id: "public", label: "一般公開", short: "公開", icon: "🌐" },
     { id: "settings", label: "設定", short: "設定", icon: "⚙️" }
   ];
 
-  const MATCH_GRAPH = {
-    "A-01": { round: "1回戦", next: "A-05", nextSlot: "aka", col: 0, top: 28 },
-    "A-02": { round: "1回戦", next: "A-05", nextSlot: "shiro", col: 0, top: 138 },
-    "A-03": { round: "1回戦", next: "A-06", nextSlot: "aka", col: 0, top: 248 },
-    "A-04": { round: "1回戦", next: "A-06", nextSlot: "shiro", col: 0, top: 358 },
-    "A-05": { round: "準決勝", next: "A-07", nextSlot: "aka", col: 1, top: 83 },
-    "A-06": { round: "準決勝", next: "A-07", nextSlot: "shiro", col: 1, top: 303 },
-    "A-07": { round: "決勝", next: null, nextSlot: null, col: 2, top: 193 }
-  };
+  const escapeHtml = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 
-  function escapeHtml(str) {
-    return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+  function buildBracketStructure(participantIds, drawMode, seedsMap, dojoMap) {
+    const n = Math.max(2, participantIds.length);
+    let size = 2;
+    while (size < n) size *= 2;
+    const rounds = Math.log2(size);
+
+    // Seed placement (1st-4th)
+    const slots = new Array(size).fill(null);
+    const seedPositions = [0, size - 1, Math.floor(size / 2), Math.floor(size / 2) - 1];
+    const seeded = [];
+    const remaining = [];
+    participantIds.forEach(pid => {
+      const sd = Number(seedsMap[pid] || 0);
+      if (sd >= 1 && sd <= 4 && !seeded.some(x => x.seed === sd)) seeded.push({ pid, seed: sd });
+      else remaining.push(pid);
+    });
+    seeded.sort((a, b) => a.seed - b.seed);
+    seeded.forEach((item, idx) => { slots[seedPositions[idx % seedPositions.length]] = item.pid; });
+
+    // Shuffle remaining
+    const pool = remaining.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    // Place remaining with optional same-dojo avoidance in R1 pairs
+    const warnings = [];
+    for (let i = 0; i < size; i++) {
+      if (slots[i] !== null) continue;
+      const partnerIdx = i % 2 === 0 ? i + 1 : i - 1;
+      const partnerId = slots[partnerIdx];
+      let chosenIdx = 0;
+      if (drawMode === "avoid_dojo" && partnerId && dojoMap[partnerId]) {
+        const alt = pool.findIndex(pid => dojoMap[pid] !== dojoMap[partnerId]);
+        if (alt >= 0) chosenIdx = alt;
+        else warnings.push(`同門回避不可: ${partnerId} 付近で同道場対戦が発生する可能性があります。`);
+      }
+      slots[i] = pool.splice(chosenIdx, 1)[0] || null;
+    }
+
+    const matchCountR1 = size / 2;
+    const matches = {};
+    const graph = {};
+    let seq = 1;
+    const roundMatchIds = [];
+
+    // Round 1
+    const r1Ids = [];
+    for (let m = 0; m < matchCountR1; m++) {
+      const id = `A-${String(seq++).padStart(2, "0")}`;
+      r1Ids.push(id);
+      const aka = slots[m * 2] || null;
+      const shiro = slots[m * 2 + 1] || null;
+      const isByeAka = aka && !shiro;
+      const isByeShiro = !aka && shiro;
+      matches[id] = {
+        aka, shiro,
+        winner: isByeAka ? "aka" : (isByeShiro ? "shiro" : null),
+        updatedAt: (isByeAka || isByeShiro) ? "BYE" : null
+      };
+    }
+    roundMatchIds.push(r1Ids);
+
+    // Subsequent rounds
+    for (let r = 1; r < rounds; r++) {
+      const prevIds = roundMatchIds[r - 1];
+      const curIds = [];
+      for (let m = 0; m < prevIds.length / 2; m++) {
+        const id = `A-${String(seq++).padStart(2, "0")}`;
+        curIds.push(id);
+        const pA = prevIds[m * 2];
+        const pB = prevIds[m * 2 + 1];
+        const akaAdv = matches[pA].winner ? matches[pA][matches[pA].winner] : null;
+        const shiroAdv = matches[pB].winner ? matches[pB][matches[pB].winner] : null;
+        matches[id] = { aka: akaAdv, shiro: shiroAdv, winner: null, updatedAt: null };
+        graph[pA] = { round: r === 1 ? "1回戦" : `${r}回戦`, next: id, nextSlot: "aka", col: r - 1 };
+        graph[pB] = { round: r === 1 ? "1回戦" : `${r}回戦`, next: id, nextSlot: "shiro", col: r - 1 };
+      }
+      roundMatchIds.push(curIds);
+    }
+
+    const finalId = roundMatchIds[rounds - 1][0];
+    const finalRoundLabel = rounds === 1 ? "決勝" : (rounds === 2 ? "決勝" : `${rounds}回戦(決勝)`);
+    graph[finalId] = { round: finalRoundLabel, next: null, nextSlot: null, col: rounds - 1 };
+
+    // Assign labels & coordinates
+    const cardH = 104;
+    const gapY = 14;
+    const stepBase = cardH + gapY;
+    roundMatchIds.forEach((ids, col) => {
+      const label = col === rounds - 1 ? "決勝" : (col === rounds - 2 && rounds >= 2 ? "準決勝" : `${col + 1}回戦`);
+      const span = Math.pow(2, col);
+      ids.forEach((id, idx) => {
+        const top = 32 + (idx * span + (span - 1) / 2) * stepBase;
+        graph[id].round = label;
+        graph[id].col = col;
+        graph[id].top = top;
+      });
+    });
+
+    const totalH = Math.max(460, 56 + matchCountR1 * stepBase);
+    const totalW = 36 + rounds * 276 + 220;
+
+    return { size, rounds, matchIds: Object.keys(matches), matches, graph, warnings, totalW, totalH };
   }
 
   function createInitialState() {
+    const categories = [
+      { id: "CAT-KUMITE-OPEN", event: "kumite", name: "一般男子組手", age: "一般", gender: "男子", weight: "無差別", drawMode: "avoid_dojo" },
+      { id: "CAT-KATA-OPEN", event: "kata", name: "一般男子型", age: "一般", gender: "男子", weight: "指定なし", drawMode: "avoid_dojo" }
+    ];
     const players = [
-      { id: "P1", no: "001", name: "佐藤 健太", dojo: "青空館", grade: "一般", rank: "初段" },
-      { id: "P2", no: "002", name: "鈴木 翔太", dojo: "誠心塾", grade: "一般", rank: "二段" },
-      { id: "P3", no: "003", name: "高橋 大輝", dojo: "松涛会", grade: "一般", rank: "1級" },
-      { id: "P4", no: "004", name: "田中 蓮", dojo: "拳友会", grade: "一般", rank: "初段" },
-      { id: "P5", no: "005", name: "伊藤 蒼", dojo: "武徳館", grade: "一般", rank: "二段" },
-      { id: "P6", no: "006", name: "渡辺 陸", dojo: "青空館", grade: "一般", rank: "初段" },
-      { id: "P7", no: "007", name: "山本 悠真", dojo: "誠心塾", grade: "一般", rank: "1級" },
-      { id: "P8", no: "008", name: "中村 陽向", dojo: "松涛会", grade: "一般", rank: "初段" }
+      { id: "P1", no: "001", name: "佐藤 健太", kana: "サトウ ケンタ", dojo: "青空館", grade: "一般", gender: "男子", rank: "初段", events: ["kata", "kumite"], categoryKata: "CAT-KATA-OPEN", categoryKumite: "CAT-KUMITE-OPEN", seedKata: 1, seedKumite: 1 },
+      { id: "P2", no: "002", name: "鈴木 翔太", kana: "スズキ ショウタ", dojo: "誠心塾", grade: "一般", gender: "男子", rank: "二段", events: ["kata", "kumite"], categoryKata: "CAT-KATA-OPEN", categoryKumite: "CAT-KUMITE-OPEN", seedKata: 0, seedKumite: 0 },
+      { id: "P3", no: "003", name: "高橋 大輝", kana: "タカハシ ダイキ", dojo: "松涛会", grade: "一般", gender: "男子", rank: "1級", events: ["kata", "kumite"], categoryKata: "CAT-KATA-OPEN", categoryKumite: "CAT-KUMITE-OPEN", seedKata: 0, seedKumite: 0 },
+      { id: "P4", no: "004", name: "田中 蓮", kana: "タナカ レン", dojo: "拳友会", grade: "一般", gender: "男子", rank: "初段", events: ["kata", "kumite"], categoryKata: "CAT-KATA-OPEN", categoryKumite: "CAT-KUMITE-OPEN", seedKata: 2, seedKumite: 2 },
+      { id: "P5", no: "005", name: "伊藤 蒼", kana: "イトウ アオイ", dojo: "武徳館", grade: "一般", gender: "男子", rank: "二段", events: ["kata", "kumite"], categoryKata: "CAT-KATA-OPEN", categoryKumite: "CAT-KUMITE-OPEN", seedKata: 0, seedKumite: 0 },
+      { id: "P6", no: "006", name: "渡辺 陸", kana: "ワタナベ リク", dojo: "青空館", grade: "一般", gender: "男子", rank: "初段", events: ["kata", "kumite"], categoryKata: "CAT-KATA-OPEN", categoryKumite: "CAT-KUMITE-OPEN", seedKata: 0, seedKumite: 0 },
+      { id: "P7", no: "007", name: "山本 悠真", kana: "ヤマモト ユウマ", dojo: "誠心塾", grade: "一般", gender: "男子", rank: "1級", events: ["kata", "kumite"], categoryKata: "CAT-KATA-OPEN", categoryKumite: "CAT-KUMITE-OPEN", seedKata: 0, seedKumite: 0 },
+      { id: "P8", no: "008", name: "中村 陽向", kana: "ナカムラ ヒナタ", dojo: "松涛会", grade: "一般", gender: "男子", rank: "初段", events: ["kata", "kumite"], categoryKata: "CAT-KATA-OPEN", categoryKumite: "CAT-KUMITE-OPEN", seedKata: 0, seedKumite: 0 }
     ];
 
-    const emptyBracket = () => ({
-      "A-01": { aka: "P1", shiro: "P2", winner: null, updatedAt: null },
-      "A-02": { aka: "P3", shiro: "P4", winner: null, updatedAt: null },
-      "A-03": { aka: "P5", shiro: "P6", winner: null, updatedAt: null },
-      "A-04": { aka: "P7", shiro: "P8", winner: null, updatedAt: null },
-      "A-05": { aka: null, shiro: null, winner: null, updatedAt: null },
-      "A-06": { aka: null, shiro: null, winner: null, updatedAt: null },
-      "A-07": { aka: null, shiro: null, winner: null, updatedAt: null }
-    });
+    const seedMap = Object.fromEntries(players.map(p => [p.id, p.seedKumite]));
+    const dojoMap = Object.fromEntries(players.map(p => [p.id, p.dojo]));
+    const kumiteB = buildBracketStructure(players.map(p => p.id), "avoid_dojo", seedMap, dojoMap);
+    kumiteB.matches["A-01"].winner = "aka";
+    kumiteB.matches["A-01"].updatedAt = "10:15";
+    kumiteB.matches["A-05"].aka = "P1";
+    kumiteB.matches["A-02"].winner = "shiro";
+    kumiteB.matches["A-02"].updatedAt = "10:22";
+    kumiteB.matches["A-05"].shiro = "P4";
 
-    const kumite = emptyBracket();
-    kumite["A-01"].winner = "aka";
-    kumite["A-01"].updatedAt = "10:15";
-    kumite["A-05"].aka = "P1";
-    kumite["A-02"].winner = "shiro";
-    kumite["A-02"].updatedAt = "10:22";
-    kumite["A-05"].shiro = "P4";
+    const kataB = buildBracketStructure(players.map(p => p.id), "avoid_dojo", Object.fromEntries(players.map(p => [p.id, p.seedKata])), dojoMap);
 
     return {
+      version: "2.5",
       role: "admin",
       tournament: {
         name: "第18回 市民交流空手道選手権大会",
         date: "2026-12-25",
         venue: "中央総合体育館 第1アリーナ",
         organizer: "市民空手道連盟",
-        note: "操作確認用のデモデータです。型・組手ともに赤白表示、A-01～A-07の8名トーナメントで動作確認できます。"
+        note: "Ver.2.5 デモデータ（50～200人規模対応・Excel取込・カテゴリー別抽選）"
       },
+      categories,
       players,
-      brackets: { kumite, kata: emptyBracket() }
+      brackets: {
+        "CAT-KUMITE-OPEN": { confirmed: true, warnings: [], ...kumiteB },
+        "CAT-KATA-OPEN": { confirmed: true, warnings: [], ...kataB }
+      }
     };
   }
 
-  function validateAndNormalizeImport(parsed) {
+  function validateAndMigrateJson(parsed) {
     const errors = [];
-    if (!parsed || typeof parsed !== "object") {
-      return { valid: false, errors: ["JSONのルートがオブジェクトではありません。"] };
-    }
-    if (!parsed.tournament || typeof parsed.tournament !== "object") {
-      errors.push("tournament オブジェクトが不足しています。");
-    }
-    if (!Array.isArray(parsed.players) || parsed.players.length === 0) {
-      errors.push("players 配列が不足または空です。");
-    }
-    if (!parsed.brackets || typeof parsed.brackets !== "object") {
-      errors.push("brackets オブジェクトが不足しています。");
-    } else {
-      ["kumite", "kata"].forEach(ev => {
-        const b = parsed.brackets[ev];
-        if (!b || typeof b !== "object") {
-          errors.push(`brackets.${ev} が不足しています。`);
-          return;
-        }
-        MATCH_IDS.forEach(id => {
-          const m = b[id];
-          if (!m || typeof m !== "object") {
-            errors.push(`brackets.${ev}.${id} が不足しています。`);
-          } else if (m.winner !== null && m.winner !== "aka" && m.winner !== "shiro") {
-            errors.push(`brackets.${ev}.${id}.winner の値が不正です（"aka" / "shiro" / null のみ）。`);
-          }
-        });
-      });
-    }
-    if (errors.length > 0) return { valid: false, errors };
+    if (!parsed || typeof parsed !== "object") return { valid: false, errors: ["JSONルートがオブジェクトではありません。"] };
+    if (!parsed.tournament || typeof parsed.tournament !== "object") errors.push("tournament が不足しています。");
+    if (!Array.isArray(parsed.players)) errors.push("players 配列が不足しています。");
+    if (!parsed.brackets || typeof parsed.brackets !== "object") errors.push("brackets が不足しています。");
+    if (errors.length) return { valid: false, errors };
 
     const base = createInitialState();
-    const role = ["admin", "scorer", "public"].includes(parsed.role) ? parsed.role : "admin";
-    const normalized = {
-      role,
-      tournament: {
-        name: String(parsed.tournament.name || base.tournament.name),
-        date: String(parsed.tournament.date || base.tournament.date),
-        venue: String(parsed.tournament.venue || base.tournament.venue),
-        organizer: String(parsed.tournament.organizer || base.tournament.organizer),
-        note: String(parsed.tournament.note || "")
-      },
-      players: parsed.players.map((p, i) => ({
-        id: String(p.id || `P${i + 1}`),
-        no: String(p.no || String(i + 1).padStart(3, "0")),
-        name: String(p.name || `選手${i + 1}`),
-        dojo: String(p.dojo || "未所属"),
-        grade: String(p.grade || "一般"),
-        rank: String(p.rank || "無級")
-      })),
-      brackets: { kumite: {}, kata: {} }
-    };
+    const categories = Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories.map((c, i) => ({
+      id: String(c.id || `CAT-${i + 1}`),
+      event: c.event === "kata" ? "kata" : "kumite",
+      name: String(c.name || `カテゴリー${i + 1}`),
+      age: String(c.age || "一般"),
+      gender: String(c.gender || "混合"),
+      weight: String(c.weight || "指定なし"),
+      drawMode: c.drawMode === "random" ? "random" : "avoid_dojo"
+    })) : base.categories;
 
-    ["kumite", "kata"].forEach(ev => {
-      MATCH_IDS.forEach(id => {
-        const src = parsed.brackets[ev][id];
-        normalized.brackets[ev][id] = {
-          aka: src.aka || null,
-          shiro: src.shiro || null,
-          winner: src.winner || null,
-          updatedAt: src.updatedAt || null
-        };
+    const defaultKumiteCat = categories.find(c => c.event === "kumite")?.id || "CAT-KUMITE-OPEN";
+    const defaultKataCat = categories.find(c => c.event === "kata")?.id || "CAT-KATA-OPEN";
+
+    const players = parsed.players.map((p, i) => ({
+      id: String(p.id || `P${i + 1}`),
+      no: String(p.no || String(i + 1).padStart(3, "0")),
+      name: String(p.name || `選手${i + 1}`),
+      kana: String(p.kana || ""),
+      dojo: String(p.dojo || "未所属"),
+      grade: String(p.grade || "一般"),
+      gender: String(p.gender || "混合"),
+      rank: String(p.rank || "無級"),
+      events: Array.isArray(p.events) && p.events.length ? p.events.filter(e => e === "kata" || e === "kumite") : ["kata", "kumite"],
+      categoryKata: String(p.categoryKata || defaultKataCat),
+      categoryKumite: String(p.categoryKumite || defaultKumiteCat),
+      seedKata: Number(p.seedKata || 0),
+      seedKumite: Number(p.seedKumite || 0)
+    }));
+
+    const playerIds = new Set(players.map(p => p.id));
+    const brackets = {};
+
+    // Ver.2.4 compatible format: brackets.kumite / brackets.kata
+    if (parsed.brackets.kumite && parsed.brackets.kumite["A-01"]) {
+      ["kumite", "kata"].forEach(ev => {
+        const catId = ev === "kumite" ? defaultKumiteCat : defaultKataCat;
+        const srcMatches = parsed.brackets[ev];
+        const pIds = players.filter(p => p.events.includes(ev)).map(p => p.id);
+        const built = buildBracketStructure(pIds.length ? pIds : players.map(p => p.id), "avoid_dojo", {}, {});
+        Object.keys(built.matches).forEach(mId => {
+          if (srcMatches[mId]) {
+            const m = srcMatches[mId];
+            if (m.winner && m.winner !== "aka" && m.winner !== "shiro") errors.push(`${ev}.${mId}.winner が不正です。`);
+            if (m.aka && !playerIds.has(m.aka)) errors.push(`${ev}.${mId}.aka に存在しない選手ID ${m.aka} があります。`);
+            if (m.shiro && !playerIds.has(m.shiro)) errors.push(`${ev}.${mId}.shiro に存在しない選手ID ${m.shiro} があります。`);
+            built.matches[mId] = {
+              aka: m.aka || null,
+              shiro: m.shiro || null,
+              winner: m.winner || null,
+              updatedAt: m.updatedAt || null
+            };
+          }
+        });
+        brackets[catId] = { confirmed: true, warnings: [], ...built };
       });
-    });
+    } else {
+      Object.entries(parsed.brackets).forEach(([catId, b]) => {
+        if (!b || !b.matches) return;
+        const cat = categories.find(c => c.id === catId) || { event: "kumite", drawMode: "avoid_dojo" };
+        const pIds = players.map(p => p.id);
+        const built = buildBracketStructure(pIds.length ? pIds : ["P1", "P2"], cat.drawMode, {}, {});
+        Object.keys(b.matches).forEach(mId => {
+          const m = b.matches[mId];
+          if (!m) return;
+          if (m.winner && m.winner !== "aka" && m.winner !== "shiro") errors.push(`${catId}.${mId}.winner が不正です。`);
+          if (m.aka && !playerIds.has(m.aka)) errors.push(`${catId}.${mId}.aka に存在しない選手ID ${m.aka} があります。`);
+          if (m.shiro && !playerIds.has(m.shiro)) errors.push(`${catId}.${mId}.shiro に存在しない選手ID ${m.shiro} があります。`);
+          if (built.matches[mId]) {
+            built.matches[mId] = { aka: m.aka || null, shiro: m.shiro || null, winner: m.winner || null, updatedAt: m.updatedAt || null };
+          }
+        });
+        brackets[catId] = { confirmed: Boolean(b.confirmed ?? true), warnings: Array.isArray(b.warnings) ? b.warnings : [], ...built };
+      });
+    }
 
-    return { valid: true, data: normalized, errors: [] };
+    if (errors.length) return { valid: false, errors };
+
+    return {
+      valid: true,
+      data: {
+        version: "2.5",
+        role: ["admin", "scorer", "public"].includes(parsed.role) ? parsed.role : "admin",
+        tournament: {
+          name: String(parsed.tournament.name || base.tournament.name),
+          date: String(parsed.tournament.date || base.tournament.date),
+          venue: String(parsed.tournament.venue || base.tournament.venue),
+          organizer: String(parsed.tournament.organizer || base.tournament.organizer),
+          note: String(parsed.tournament.note || "")
+        },
+        categories,
+        players,
+        brackets
+      }
+    };
   }
 
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const check = validateAndNormalizeImport(JSON.parse(raw));
-        if (check.valid) return check.data;
+        const res = validateAndMigrateJson(JSON.parse(raw));
+        if (res.valid) return res.data;
       }
     } catch (e) {}
     return createInitialState();
   }
 
   let state = loadState();
-  let pendingImportData = null;
   let currentView = "dashboard";
-  let currentBracketEvent = "kumite";
-  let currentProgressEvent = "kumite";
+  let currentBracketCatId = state.categories[0]?.id || "CAT-KUMITE-OPEN";
+  let currentProgressCatId = state.categories[0]?.id || "CAT-KUMITE-OPEN";
+  let previewBracket = null;
   let zoomScale = 1.0;
+  let confirmCallback = null;
+  let excelRowsCache = [];
+  let excelHeadersCache = [];
+  let excelMappingCache = {};
 
   function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
   }
-
   function showToast(msg) {
     const el = document.getElementById("toast");
-    el.textContent = msg;
-    el.classList.add("show");
-    clearTimeout(el._timer);
-    el._timer = setTimeout(() => el.classList.remove("show"), 2800);
+    el.textContent = msg; el.classList.add("show");
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2800);
+  }
+  const isAdmin = () => state.role === "admin";
+  const canEditResults = () => state.role === "admin" || state.role === "scorer";
+  const getPlayer = (id) => state.players.find(p => p.id === id) || null;
+  const getCategory = (id) => state.categories.find(c => c.id === id) || null;
+  const nowTime = () => { const d = new Date(); return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
+
+  function ensureBracket(catId) {
+    if (!state.brackets[catId]) {
+      const cat = getCategory(catId) || { event: "kumite", drawMode: "avoid_dojo" };
+      const pIds = getCategoryParticipants(catId).map(p => p.id);
+      const seeds = Object.fromEntries(state.players.map(p => [p.id, cat.event === "kata" ? p.seedKata : p.seedKumite]));
+      const dojos = Object.fromEntries(state.players.map(p => [p.id, p.dojo]));
+      state.brackets[catId] = { confirmed: false, warnings: [], ...buildBracketStructure(pIds, cat.drawMode, seeds, dojos) };
+    }
+    return state.brackets[catId];
   }
 
-  function getPlayer(id) {
-    if (!id) return null;
-    return state.players.find(p => p.id === id) || null;
+  function getCategoryParticipants(catId) {
+    const cat = getCategory(catId);
+    if (!cat) return [];
+    return state.players.filter(p => {
+      const hasEv = Array.isArray(p.events) && p.events.includes(cat.event);
+      const catMatch = cat.event === "kata" ? p.categoryKata === catId : p.categoryKumite === catId;
+      return hasEv && catMatch;
+    });
   }
 
-  function canEditResults() { return state.role === "admin" || state.role === "scorer"; }
-  function isAdmin() { return state.role === "admin"; }
-
-  function formatTimeNow() {
-    const d = new Date();
-    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  function openConfirmModal(title, htmlBody, onExec) {
+    confirmCallback = onExec;
+    document.getElementById("confirmModalTitle").textContent = title;
+    document.getElementById("confirmModalBody").innerHTML = htmlBody;
+    document.getElementById("confirmModal").classList.add("open");
   }
+  function closeConfirmModal() { confirmCallback = null; document.getElementById("confirmModal").classList.remove("open"); }
 
-  function propagateWinner(eventKey, matchNo, winnerSide) {
-    const matches = state.brackets[eventKey];
-    const m = matches[matchNo];
-    if (m.winner === winnerSide) return { cleared: [] };
-
+  function propagateWinner(catId, matchNo, winnerSide) {
+    const b = ensureBracket(catId);
+    const m = b.matches[matchNo];
+    if (!m || m.winner === winnerSide) return { cleared: [] };
     const cleared = [];
     m.winner = winnerSide;
-    m.updatedAt = winnerSide ? formatTimeNow() : null;
+    m.updatedAt = winnerSide ? nowTime() : null;
 
-    const g = MATCH_GRAPH[matchNo];
-    if (g.next) {
-      const nextMatch = matches[g.next];
-      nextMatch[g.nextSlot] = winnerSide ? m[winnerSide] : null;
-      if (nextMatch.winner) {
-        nextMatch.winner = null;
-        nextMatch.updatedAt = null;
+    let curId = matchNo;
+    let curSide = winnerSide;
+    while (b.graph[curId]?.next) {
+      const g = b.graph[curId];
+      const nextM = b.matches[g.next];
+      nextM[g.nextSlot] = curSide ? b.matches[curId][curSide] : null;
+      if (nextM.winner) {
+        nextM.winner = null;
+        nextM.updatedAt = null;
         cleared.push(g.next);
-        const nextG = MATCH_GRAPH[g.next];
-        if (nextG.next) {
-          const finalMatch = matches[nextG.next];
-          finalMatch[nextG.nextSlot] = null;
-          if (finalMatch.winner) {
-            finalMatch.winner = null;
-            finalMatch.updatedAt = null;
-            cleared.push(nextG.next);
-          }
-        }
-      }
+        curId = g.next;
+        curSide = null;
+      } else break;
     }
     return { cleared };
-  }
-
-  function getStandings(eventKey) {
-    const matches = state.brackets[eventKey];
-    const finalM = matches["A-07"];
-    const semi1 = matches["A-05"];
-    const semi2 = matches["A-06"];
-    let first = null, second = null, third = [];
-    if (finalM.winner) {
-      first = getPlayer(finalM[finalM.winner]);
-      second = getPlayer(finalM[finalM.winner === "aka" ? "shiro" : "aka"]);
-    }
-    if (semi1.winner) third.push(getPlayer(semi1[semi1.winner === "aka" ? "shiro" : "aka"]));
-    if (semi2.winner) third.push(getPlayer(semi2[semi2.winner === "aka" ? "shiro" : "aka"]));
-    return { first, second, third: third.filter(Boolean) };
   }
 
   /* Navigation */
   function renderNav() {
     const side = document.getElementById("sidebarNav");
     const bottom = document.getElementById("bottomNav");
-    side.innerHTML = "";
-    bottom.innerHTML = "";
+    side.innerHTML = NAV_ITEMS.map(n => `<li class="nav-item ${n.id === currentView ? "active" : ""}" onclick="app.navigate('${n.id}')"><span class="nav-icon">${n.icon}</span><span>${n.label}</span></li>`).join("");
 
-    NAV_ITEMS.forEach(item => {
-      const li = document.createElement("li");
-      li.className = "nav-item" + (item.id === currentView ? " active" : "");
-      li.innerHTML = `<span class="nav-icon">${item.icon}</span><span>${escapeHtml(item.label)}</span>`;
-      li.onclick = () => navigate(item.id);
-      side.appendChild(li);
-    });
-
-    const primaryIds = ["dashboard", "bracket", "progress", "results"];
-    const isOtherActive = !primaryIds.includes(currentView);
-    primaryIds.forEach(id => {
-      const item = NAV_ITEMS.find(n => n.id === id);
-      const bi = document.createElement("div");
-      bi.className = "bottom-nav-item" + (currentView === id ? " active" : "");
-      bi.innerHTML = `<span class="nav-icon">${item.icon}</span><span>${escapeHtml(item.short)}</span>`;
-      bi.onclick = () => navigate(id);
-      bottom.appendChild(bi);
-    });
-
-    const otherBtn = document.createElement("div");
-    otherBtn.className = "bottom-nav-item" + (isOtherActive ? " active" : "");
-    otherBtn.innerHTML = `<span class="nav-icon">⋯</span><span>その他</span>`;
-    otherBtn.onclick = openOtherMenuModal;
-    bottom.appendChild(otherBtn);
-  }
-
-  function openOtherMenuModal() {
-    const otherIds = ["tournament-info", "players", "public", "settings"];
-    const grid = document.getElementById("otherMenuGrid");
-    grid.innerHTML = otherIds.map(id => {
-      const item = NAV_ITEMS.find(n => n.id === id);
-      return `<button type="button" class="other-menu-btn" onclick="app.navigateFromOther('${id}')"><span>${item.icon}</span><span>${escapeHtml(item.label)}</span></button>`;
-    }).join("");
-    document.getElementById("otherMenuModal").classList.add("open");
-  }
-
-  function closeOtherMenuModal() {
-    document.getElementById("otherMenuModal").classList.remove("open");
-  }
-
-  function navigateFromOther(id) {
-    closeOtherMenuModal();
-    navigate(id);
+    const primary = ["dashboard", "bracket", "progress", "results"];
+    bottom.innerHTML = primary.map(id => {
+      const n = NAV_ITEMS.find(x => x.id === id);
+      return `<div class="bottom-nav-item ${currentView === id ? "active" : ""}" onclick="app.navigate('${id}')"><span class="nav-icon">${n.icon}</span><span>${n.short}</span></div>`;
+    }).join("") + `<div class="bottom-nav-item ${!primary.includes(currentView) ? "active" : ""}" onclick="app.openOtherMenu()"><span class="nav-icon">⋯</span><span>その他</span></div>`;
   }
 
   function navigate(viewId) {
     currentView = viewId;
-    document.querySelectorAll(".view-section").forEach(sec => sec.classList.remove("active"));
+    previewBracket = null;
+    document.querySelectorAll(".view-section").forEach(s => s.classList.remove("active"));
     document.getElementById(`view-${viewId}`).classList.add("active");
-    const navObj = NAV_ITEMS.find(n => n.id === viewId);
-    document.getElementById("pageTitle").textContent = navObj ? navObj.label : "";
+    const n = NAV_ITEMS.find(x => x.id === viewId);
+    document.getElementById("pageTitle").textContent = n ? `${n.icon} ${n.label}` : "";
     renderNav();
-    renderCurrentView();
-    if (viewId === "bracket") applyAutoFitOnSmallScreen();
+    renderAll();
+    if (viewId === "bracket" && window.innerWidth < 1024) setTimeout(fitBracket, 60);
   }
 
-  function renderCurrentView() {
-    updateRoleUI();
-    renderDashboard();
-    renderTournamentInfo();
-    renderPlayers();
-    renderBracket();
-    renderProgress();
-    renderResults();
-    renderPublic();
-    renderSettings();
-  }
-
-  function updateRoleUI() {
+  function updateRoleBadge() {
     const sel = document.getElementById("roleSelect");
     sel.value = state.role;
     const badge = document.getElementById("roleBadge");
@@ -899,38 +1032,42 @@
   }
 
   function renderDashboard() {
-    const kDone = Object.values(state.brackets.kumite).filter(m => m.winner).length;
-    const tDone = Object.values(state.brackets.kata).filter(m => m.winner).length;
-    const doneMatches = kDone + tDone;
-    const pct = Math.round((doneMatches / 14) * 100);
+    let totalDone = 0, totalMatches = 0;
+    state.categories.forEach(c => {
+      const b = ensureBracket(c.id);
+      totalMatches += b.matchIds.length;
+      totalDone += b.matchIds.filter(id => b.matches[id].winner).length;
+    });
+    const pct = totalMatches ? Math.round((totalDone / totalMatches) * 100) : 0;
 
     document.getElementById("dashboardKpis").innerHTML = `
-      <div class="kpi-card"><div class="kpi-label">登録選手数</div><div class="kpi-value">${state.players.length}<span style="font-size:14px; font-weight:500;"> 名</span></div><div class="kpi-sub">組手・型 共通エントリー</div></div>
-      <div class="kpi-card"><div class="kpi-label">全試合進行率</div><div class="kpi-value">${pct}<span style="font-size:14px; font-weight:500;"> %</span></div><div class="kpi-sub">${doneMatches} / 14 試合完了</div></div>
-      <div class="kpi-card"><div class="kpi-label">組手 確定試合</div><div class="kpi-value">${kDone}<span style="font-size:14px; font-weight:500;"> / 7</span></div><div class="kpi-sub">${state.brackets.kumite["A-07"].winner ? "優勝決定済み" : "進行中"}</div></div>
-      <div class="kpi-card"><div class="kpi-label">型 確定試合</div><div class="kpi-value">${tDone}<span style="font-size:14px; font-weight:500;"> / 7</span></div><div class="kpi-sub">${state.brackets.kata["A-07"].winner ? "優勝決定済み" : "進行中"}</div></div>
+      <div class="kpi-card"><div class="kpi-label">登録選手数</div><div class="kpi-value">${state.players.length}名</div><div class="kpi-sub">型・組手 併願対応</div></div>
+      <div class="kpi-card"><div class="kpi-label">カテゴリー数</div><div class="kpi-value">${state.categories.length}</div><div class="kpi-sub">型・組手別管理</div></div>
+      <div class="kpi-card"><div class="kpi-label">全試合進行率</div><div class="kpi-value">${pct}%</div><div class="kpi-sub">${totalDone} / ${totalMatches} 試合確定</div></div>
     `;
 
-    document.getElementById("dashboardProgressList").innerHTML = `
-      <div style="margin-bottom:14px;"><div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600;"><span>組手（A-01～A-07）</span><span>${kDone} / 7</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.round(kDone/7*100)}%"></div></div></div>
-      <div><div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600;"><span>型（A-01～A-07）</span><span>${tDone} / 7</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.round(tDone/7*100)}%; background:#6b4ea8;"></div></div></div>
-    `;
+    document.getElementById("dashboardProgressList").innerHTML = state.categories.map(c => {
+      const b = ensureBracket(c.id);
+      const done = b.matchIds.filter(id => b.matches[id].winner).length;
+      const p = b.matchIds.length ? Math.round((done / b.matchIds.length) * 100) : 0;
+      return `<div style="margin-bottom:12px;"><div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600;"><span><span class="badge ${c.event === 'kumite' ? 'badge-kumite' : 'badge-kata'}">${c.event === 'kumite' ? '組手' : '型'}</span> ${escapeHtml(c.name)}</span><span>${done}/${b.matchIds.length}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${p}%"></div></div></div>`;
+    }).join("");
 
-    const recent = [];
-    ["kumite", "kata"].forEach(ev => {
-      Object.entries(state.brackets[ev]).forEach(([no, m]) => {
-        if (m.winner) recent.push({ ev, no, m, time: m.updatedAt || "--:--" });
+    const logs = [];
+    state.categories.forEach(c => {
+      const b = ensureBracket(c.id);
+      b.matchIds.forEach(id => {
+        const m = b.matches[id];
+        if (m.winner) logs.push({ cat: c, id, m, time: m.updatedAt || "--:--" });
       });
     });
-    recent.sort((a, b) => b.time.localeCompare(a.time));
-
-    const recentEl = document.getElementById("dashboardRecentMatches");
-    recentEl.innerHTML = recent.length
-      ? recent.slice(0, 5).map(r => {
-          const w = getPlayer(r.m[r.m.winner]);
-          return `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border-color); font-size:13px;"><div><span class="badge ${r.ev === 'kumite' ? 'badge-kumite' : 'badge-kata'}">${r.ev === 'kumite' ? '組手' : '型'}</span> <strong>${r.no}</strong> 勝者: <strong style="color:var(--win-red);">✓ ${escapeHtml(w ? w.name : "-")}</strong></div><span style="color:var(--text-secondary); font-size:12px;">${escapeHtml(r.time)}</span></div>`;
+    logs.sort((a, b) => b.time.localeCompare(a.time));
+    document.getElementById("dashboardRecentMatches").innerHTML = logs.length
+      ? logs.slice(0, 6).map(x => {
+          const w = getPlayer(x.m[x.m.winner]);
+          return `<div style="display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--border-color); font-size:13px;"><span><strong>${escapeHtml(x.cat.name)}</strong> ${x.id} → <strong style="color:var(--win-red);">✓ ${escapeHtml(w ? w.name : "-")}</strong></span><span style="color:var(--text-secondary);">${escapeHtml(x.time)}</span></div>`;
         }).join("")
-      : `<div style="color:var(--text-secondary); font-size:13px;">まだ確定した試合はありません。</div>`;
+      : `<div style="color:var(--text-secondary); font-size:13px;">確定試合はありません。</div>`;
   }
 
   function renderTournamentInfo() {
@@ -939,501 +1076,789 @@
     document.getElementById("infoVenue").value = state.tournament.venue;
     document.getElementById("infoOrganizer").value = state.tournament.organizer;
     document.getElementById("infoNote").value = state.tournament.note;
+    const adm = isAdmin();
+    ["infoName","infoDate","infoVenue","infoOrganizer","infoNote","saveTournamentBtn","addCategoryBtn"].forEach(id => { document.getElementById(id).disabled = !adm; });
 
-    const editable = isAdmin();
-    ["infoName", "infoDate", "infoVenue", "infoOrganizer", "infoNote"].forEach(id => { document.getElementById(id).disabled = !editable; });
-    document.getElementById("saveTournamentBtn").disabled = !editable;
-
-    const kDone = Object.values(state.brackets.kumite).filter(m => m.winner).length;
-    const tDone = Object.values(state.brackets.kata).filter(m => m.winner).length;
-    document.getElementById("eventSummaryTable").innerHTML = `
-      <tr><td><strong>組手</strong></td><td>8名トーナメント（赤白）</td><td>${state.players.length}名</td><td>7試合（A-01～A-07）</td><td>第1コート</td><td><span class="badge ${kDone === 7 ? 'badge-done' : 'badge-pending'}">${kDone === 7 ? '終了' : `進行中 (${kDone}/7)`}</span></td></tr>
-      <tr><td><strong>型</strong></td><td>8名トーナメント（赤白）</td><td>${state.players.length}名</td><td>7試合（A-01～A-07）</td><td>第2コート</td><td><span class="badge ${tDone === 7 ? 'badge-done' : 'badge-pending'}">${tDone === 7 ? '終了' : `進行中 (${tDone}/7)`}</span></td></tr>
-    `;
-  }
-
-  function renderPlayers() {
-    const q = (document.getElementById("playerSearch").value || "").trim().toLowerCase();
-    const tbody = document.getElementById("playerTableBody");
-    const editable = isAdmin();
-    const slots = ["A-01 赤", "A-01 白", "A-02 赤", "A-02 白", "A-03 赤", "A-03 白", "A-04 赤", "A-04 白"];
-
-    tbody.innerHTML = state.players
-      .filter(p => !q || p.name.toLowerCase().includes(q) || p.dojo.toLowerCase().includes(q))
-      .map((p, idx) => `
-        <tr>
-          <td>${escapeHtml(p.no)}</td>
-          <td><strong>${escapeHtml(p.name)}</strong></td>
-          <td>${escapeHtml(p.dojo)}</td>
-          <td>${escapeHtml(p.grade)}</td>
-          <td>${escapeHtml(p.rank)}</td>
-          <td><span class="badge ${idx % 2 === 0 ? 'badge-aka' : 'badge-shiro'}">${slots[idx] || '-'}</span></td>
-          <td><button class="btn btn-sm" ${editable ? '' : 'disabled'} onclick="app.openPlayerEdit('${escapeHtml(p.id)}')">編集</button></td>
-        </tr>
-      `).join("");
-  }
-
-  function renderBracket() {
-    const canvas = document.getElementById("bracketCanvas");
-    const matches = state.brackets[currentBracketEvent];
-    const badge = document.getElementById("currentBracketBadge");
-    badge.className = "badge " + (currentBracketEvent === "kumite" ? "badge-kumite" : "badge-kata");
-    badge.textContent = currentBracketEvent === "kumite" ? "組手" : "型";
-
-    document.getElementById("bracketHint").textContent = canEditResults()
-      ? "試合No.（A-01～A-07）をタップして結果を入力・訂正できます"
-      : "閲覧専用モード（権限を管理者または記録係に切り替えてください）";
-
-    const colX = [16, 286, 536];
-    const cardW = 220;
-
-    let html = `
-      <div class="round-label" style="left:${colX[0]}px;">1回戦（A-01～A-04）</div>
-      <div class="round-label" style="left:${colX[1]}px;">準決勝（A-05・A-06）</div>
-      <div class="round-label" style="left:${colX[2]}px;">決勝（A-07）</div>
-    `;
-
-    MATCH_IDS.forEach(no => {
-      const g = MATCH_GRAPH[no];
-      const m = matches[no];
-      const akaP = getPlayer(m.aka);
-      const shiroP = getPlayer(m.shiro);
-      const canClick = canEditResults();
-
-      const slotHtml = (side, p) => {
-        const isWin = m.winner === side;
-        const isLose = m.winner && m.winner !== side;
-        const cls = isWin ? "winner" : (isLose ? "loser" : "");
-        const mark = isWin ? `<span class="result-mark mark-win">✓ 勝利</span>` : (isLose ? `<span class="result-mark mark-lose">✕ 敗退</span>` : ``);
-        return `
-          <div class="match-slot ${cls}" data-slot="${side}">
-            <div class="slot-left">
-              <span class="color-dot ${side === 'aka' ? 'dot-aka' : 'dot-shiro'}">${side === 'aka' ? '赤' : '白'}</span>
-              <div style="min-width:0; overflow:hidden;">
-                <div class="player-name">${escapeHtml(p ? p.name : '未定')}</div>
-                ${p ? `<span class="player-dojo">${escapeHtml(p.dojo)}</span>` : ''}
-              </div>
-            </div>
-            ${mark}
-          </div>
-        `;
-      };
-
-      html += `
-        <div class="match-card ${canClick ? 'editable' : ''}" data-match="${no}" style="left:${colX[g.col]}px; top:${g.top}px;" onclick="app.openMatchModal('${currentBracketEvent}', '${no}')">
-          <div class="match-header">
-            <button type="button" class="match-no-btn" onclick="event.stopPropagation(); app.openMatchModal('${currentBracketEvent}', '${no}')">${no}</button>
-            <span>${m.winner ? '確定済' : '未確定'}</span>
-          </div>
-          ${slotHtml("aka", akaP)}
-          ${slotHtml("shiro", shiroP)}
-        </div>
-      `;
-    });
-
-    const finalM = matches["A-07"];
-    const champ = finalM.winner ? getPlayer(finalM[finalM.winner]) : null;
-    html += `
-      <div class="champion-box">
-        <div class="champion-label">🏆 優勝</div>
-        <div class="champion-name">${escapeHtml(champ ? champ.name : '未確定')}</div>
-        <div class="champion-dojo">${escapeHtml(champ ? champ.dojo : '決勝結果待ち')}</div>
-      </div>
-    `;
-
-    canvas.innerHTML = `<svg class="bracket-svg" id="bracketSvg" viewBox="0 0 980 480"></svg>` + html;
-    drawBracketConnectors(matches, colX, cardW);
-    applyZoom();
-  }
-
-  function drawBracketConnectors(matches, colX, cardW) {
-    const svg = document.getElementById("bracketSvg");
-    const canvas = document.getElementById("bracketCanvas");
-    const cRect = canvas.getBoundingClientRect();
-    const scaleX = cRect.width ? 980 / cRect.width : 1;
-    const scaleY = cRect.height ? 480 / cRect.height : 1;
-
-    const getCenterY = (matchNo, slot) => {
-      const el = canvas.querySelector(`.match-card[data-match="${matchNo}"] .match-slot[data-slot="${slot}"]`);
-      if (!el) return MATCH_GRAPH[matchNo].top + (slot === "aka" ? 43 : 81);
-      const r = el.getBoundingClientRect();
-      return (r.top + r.height / 2 - cRect.top) * scaleY;
-    };
-
-    const lines = [];
-    const pushLine = (x1, y1, x2, y2, type) => {
-      if (type === "win") lines.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d13438" stroke-width="3.5" stroke-linecap="square" />`);
-      else if (type === "lose") lines.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#b3b0ad" stroke-width="2" stroke-linecap="square" />`);
-      else lines.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c8c6c4" stroke-width="2" stroke-dasharray="5,4" />`);
-    };
-
-    MATCH_IDS.forEach(no => {
-      const g = MATCH_GRAPH[no];
-      const m = matches[no];
-      const startX = colX[g.col] + cardW;
-      const akaY = getCenterY(no, "aka");
-      const shiroY = getCenterY(no, "shiro");
-      const midY = (akaY + shiroY) / 2;
-
-      if (g.next) {
-        const ng = MATCH_GRAPH[g.next];
-        const endX = colX[ng.col];
-        const targetY = getCenterY(g.next, g.nextSlot);
-        const elbowX = startX + 26;
-
-        if (!m.winner) {
-          pushLine(startX, midY, elbowX, midY, "pending");
-          pushLine(elbowX, midY, elbowX, targetY, "pending");
-          pushLine(elbowX, targetY, endX, targetY, "pending");
-        } else {
-          const winY = m.winner === "aka" ? akaY : shiroY;
-          const loseY = m.winner === "aka" ? shiroY : akaY;
-          pushLine(startX, winY, elbowX, winY, "win");
-          pushLine(elbowX, winY, elbowX, targetY, "win");
-          pushLine(elbowX, targetY, endX, targetY, "win");
-          pushLine(startX, loseY, startX + 18, loseY, "lose");
-        }
-      } else {
-        const champX = 785;
-        if (!m.winner) {
-          pushLine(startX, midY, champX, midY, "pending");
-        } else {
-          const winY = m.winner === "aka" ? akaY : shiroY;
-          const loseY = m.winner === "aka" ? shiroY : akaY;
-          pushLine(startX, winY, champX, winY, "win");
-          pushLine(startX, loseY, startX + 18, loseY, "lose");
-        }
-      }
-    });
-
-    svg.innerHTML = lines.join("");
-  }
-
-  function applyZoom() {
-    const stage = document.getElementById("bracketStage");
-    const canvas = document.getElementById("bracketCanvas");
-    stage.style.width = `${Math.round(980 * zoomScale)}px`;
-    stage.style.height = `${Math.round(480 * zoomScale)}px`;
-    canvas.style.transform = `scale(${zoomScale})`;
-    document.getElementById("zoomLabel").textContent = `${Math.round(zoomScale * 100)}%`;
-  }
-
-  function fitBracket() {
-    const vp = document.getElementById("bracketViewport");
-    const availW = vp.clientWidth - 36;
-    if (availW > 0) {
-      zoomScale = Math.min(1.0, Math.max(0.45, availW / 980));
-      applyZoom();
-    }
-  }
-
-  function applyAutoFitOnSmallScreen() {
-    if (window.innerWidth < 1024) setTimeout(fitBracket, 60);
-  }
-
-  function renderProgress() {
-    const matches = state.brackets[currentProgressEvent];
-    const tbody = document.getElementById("progressTableBody");
-    const editable = canEditResults();
-
-    tbody.innerHTML = MATCH_IDS.map(no => {
-      const m = matches[no];
-      const g = MATCH_GRAPH[no];
-      const akaP = getPlayer(m.aka);
-      const shiroP = getPlayer(m.shiro);
-      const winP = m.winner ? getPlayer(m[m.winner]) : null;
+    document.getElementById("categoryTableBody").innerHTML = state.categories.map(c => {
+      const count = getCategoryParticipants(c.id).length;
       return `
         <tr>
-          <td><strong>${no}</strong></td>
-          <td>${g.round}</td>
-          <td><span class="badge badge-aka">赤</span> ${akaP ? escapeHtml(akaP.name) : '<span style="color:var(--text-muted)">未定</span>'}</td>
-          <td><span class="badge badge-shiro">白</span> ${shiroP ? escapeHtml(shiroP.name) : '<span style="color:var(--text-muted)">未定</span>'}</td>
-          <td><span class="badge ${m.winner ? 'badge-done' : 'badge-pending'}">${m.winner ? '確定' : '未確定'}</span></td>
-          <td>${winP ? `<strong style="color:var(--win-red);">✓ ${escapeHtml(winP.name)}</strong>` : '-'}</td>
-          <td><button class="btn btn-sm btn-primary" ${editable ? '' : 'disabled'} onclick="app.openMatchModal('${currentProgressEvent}', '${no}')">${m.winner ? '訂正' : '入力'}</button></td>
+          <td><span class="badge ${c.event === 'kumite' ? 'badge-kumite' : 'badge-kata'}">${c.event === 'kumite' ? '組手' : '型'}</span></td>
+          <td><strong>${escapeHtml(c.name)}</strong></td>
+          <td>${escapeHtml(c.age)}</td>
+          <td>${escapeHtml(c.gender)}</td>
+          <td>${escapeHtml(c.weight)}</td>
+          <td>${c.drawMode === "avoid_dojo" ? "同門回避" : "完全ランダム"}</td>
+          <td>${count}名</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-sm" ${adm ? "" : "disabled"} onclick="app.openCategoryModal('${c.id}')">編集</button>
+            <button class="btn btn-sm btn-danger" ${adm && state.categories.length > 1 ? "" : "disabled"} onclick="app.deleteCategory('${c.id}')">削除</button>
+          </td>
         </tr>
       `;
     }).join("");
   }
 
-  function renderResults() {
-    const renderStandingsCard = (ev, targetId) => {
-      const s = getStandings(ev);
-      document.getElementById(targetId).innerHTML = `
-        <div style="display:flex; flex-direction:column; gap:10px; font-size:14px;">
-          <div style="display:flex; justify-content:space-between; padding:8px 10px; background:#fffdf0; border:1px solid #f0e1a0; border-radius:6px;"><strong>🥇 優勝</strong><span>${s.first ? `<strong>${escapeHtml(s.first.name)}</strong> (${escapeHtml(s.first.dojo)})` : '<span style="color:var(--text-muted);">未確定</span>'}</span></div>
-          <div style="display:flex; justify-content:space-between; padding:8px 10px; background:#f8f8f8; border:1px solid #e0e0e0; border-radius:6px;"><strong>🥈 準優勝</strong><span>${s.second ? `<strong>${escapeHtml(s.second.name)}</strong> (${escapeHtml(s.second.dojo)})` : '<span style="color:var(--text-muted);">未確定</span>'}</span></div>
-          <div style="display:flex; justify-content:space-between; padding:8px 10px; background:#fdf6f0; border:1px solid #ebd5c5; border-radius:6px;"><strong>🥉 第3位</strong><span>${s.third.length ? s.third.map(p => `${escapeHtml(p.name)} (${escapeHtml(p.dojo)})`).join(" / ") : '<span style="color:var(--text-muted);">未確定</span>'}</span></div>
-        </div>
-      `;
+  function renderPlayers() {
+    const q = (document.getElementById("playerSearch").value || "").trim().toLowerCase();
+    const adm = isAdmin();
+    ["addPlayerBtn","downloadTemplateBtn","importTemplateBtn","importExistingBtn"].forEach(id => { document.getElementById(id).disabled = !adm; });
+
+    const catName = (id) => getCategory(id)?.name || "-";
+    document.getElementById("playerTableBody").innerHTML = state.players
+      .filter(p => !q || [p.no, p.name, p.kana, p.dojo].some(v => String(v || "").toLowerCase().includes(q)))
+      .map(p => `
+        <tr>
+          <td>${escapeHtml(p.no)}</td>
+          <td><strong>${escapeHtml(p.name)}</strong></td>
+          <td>${escapeHtml(p.kana)}</td>
+          <td>${escapeHtml(p.dojo)}</td>
+          <td>${escapeHtml(p.grade)}</td>
+          <td>${escapeHtml(p.gender)}</td>
+          <td>${escapeHtml(p.rank)}</td>
+          <td>${(p.events || []).map(e => `<span class="badge ${e === 'kumite' ? 'badge-kumite' : 'badge-kata'}">${e === 'kumite' ? '組手' : '型'}</span>`).join(" ")}</td>
+          <td style="font-size:12px;">型:${escapeHtml(catName(p.categoryKata))}<br>組:${escapeHtml(catName(p.categoryKumite))}</td>
+          <td style="font-size:12px;">型:${p.seedKata || "-"} / 組:${p.seedKumite || "-"}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-sm" ${adm ? "" : "disabled"} onclick="app.openPlayerModal('${p.id}')">編集</button>
+            <button class="btn btn-sm btn-danger" ${adm ? "" : "disabled"} onclick="app.deletePlayer('${p.id}')">削除</button>
+          </td>
+        </tr>
+      `).join("");
+  }
+
+  function populateCategorySelects() {
+    const opts = state.categories.map(c => `<option value="${c.id}">[${c.event === 'kumite' ? '組手' : '型'}] ${escapeHtml(c.name)}</option>`).join("");
+    const bSel = document.getElementById("bracketCategorySelect");
+    const pSel = document.getElementById("progressCategorySelect");
+    if (!getCategory(currentBracketCatId)) currentBracketCatId = state.categories[0]?.id || "";
+    if (!getCategory(currentProgressCatId)) currentProgressCatId = state.categories[0]?.id || "";
+    bSel.innerHTML = opts; bSel.value = currentBracketCatId;
+    pSel.innerHTML = opts; pSel.value = currentProgressCatId;
+  }
+
+  function renderBracket() {
+    populateCategorySelects();
+    const cat = getCategory(currentBracketCatId);
+    const activeB = previewBracket || ensureBracket(currentBracketCatId);
+    const adm = isAdmin();
+
+    document.getElementById("drawModeSelect").value = cat?.drawMode || "avoid_dojo";
+    document.getElementById("generateBracketBtn").disabled = !adm;
+    document.getElementById("confirmBracketBtn").disabled = !adm || !previewBracket;
+
+    const alertEl = document.getElementById("bracketDrawAlert");
+    const alerts = [];
+    if (previewBracket) alerts.push(`<div class="warning-box">📋 プレビュー表示中（未確定）。内容を確認して「組み合わせ確定」を押してください。</div>`);
+    if (activeB.warnings && activeB.warnings.length) alerts.push(`<div class="error-box">⚠ ${activeB.warnings.map(escapeHtml).join("<br>")}</div>`);
+    alertEl.innerHTML = alerts.join("");
+
+    // Manual swap selectors
+    const swapBar = document.getElementById("manualSwapBar");
+    const r1Ids = activeB.matchIds.filter(id => activeB.graph[id]?.col === 0);
+    if (adm && r1Ids.length >= 2) {
+      swapBar.style.display = "block";
+      const mOpts = r1Ids.map(id => `<option value="${id}">${id}</option>`).join("");
+      const sA = document.getElementById("swapMatchA"), sB = document.getElementById("swapMatchB");
+      sA.innerHTML = mOpts; sB.innerHTML = mOpts;
+      if (r1Ids.length > 1) sB.selectedIndex = 1;
+    } else swapBar.style.display = "none";
+
+    const badge = document.getElementById("currentBracketBadge");
+    badge.className = "badge " + (cat?.event === "kata" ? "badge-kata" : "badge-kumite");
+    badge.textContent = `${cat?.event === "kata" ? "型" : "組手"}：${cat?.name || ""}`;
+    document.getElementById("bracketHint").textContent = previewBracket
+      ? "プレビュー中は結果入力できません。確定後にタップ入力できます。"
+      : (canEditResults() ? "試合No.をタップして結果を入力できます" : "閲覧専用モード");
+
+    const canvas = document.getElementById("bracketCanvas");
+    canvas.style.width = `${activeB.totalW}px`;
+    canvas.style.height = `${activeB.totalH}px`;
+
+    const colX = (col) => 16 + col * 276;
+    const cardW = 224;
+    const champX = 16 + activeB.rounds * 276;
+
+    let html = `<svg class="bracket-svg" id="bracketSvg" width="${activeB.totalW}" height="${activeB.totalH}" viewBox="0 0 ${activeB.totalW} ${activeB.totalH}"></svg>`;
+    for (let r = 0; r < activeB.rounds; r++) {
+      const lbl = r === activeB.rounds - 1 ? "決勝" : (r === activeB.rounds - 2 && activeB.rounds >= 2 ? "準決勝" : `${r + 1}回戦`);
+      html += `<div class="round-label" style="left:${colX(r)}px;">${lbl}</div>`;
+    }
+
+    activeB.matchIds.forEach(no => {
+      const g = activeB.graph[no];
+      const m = activeB.matches[no];
+      const akaP = getPlayer(m.aka);
+      const shiroP = getPlayer(m.shiro);
+      const canClick = !previewBracket && canEditResults();
+
+      const slotHtml = (side, p) => {
+        const isWin = m.winner === side;
+        const isLose = m.winner && m.winner !== side;
+        const mark = isWin ? `<span class="result-mark mark-win">✓ 勝利</span>` : (isLose ? `<span class="result-mark mark-lose">✕ 敗退</span>` : "");
+        return `<div class="match-slot ${isWin ? "winner" : (isLose ? "loser" : "")}" data-slot="${side}"><div class="slot-left"><span class="color-dot ${side === "aka" ? "dot-aka" : "dot-shiro"}">${side === "aka" ? "赤" : "白"}</span><div style="min-width:0; overflow:hidden;"><div class="player-name">${escapeHtml(p ? p.name : (m.winner ? "BYE" : "未定"))}</div>${p ? `<span class="player-dojo">${escapeHtml(p.dojo)}</span>` : ""}</div></div>${mark}</div>`;
+      };
+
+      html += `<div class="match-card ${canClick ? "editable" : ""}" data-match="${no}" style="left:${colX(g.col)}px; top:${g.top}px;" onclick="${canClick ? `app.openMatchModal('${currentBracketCatId}','${no}')` : ""}"><div class="match-header"><button type="button" class="match-no-btn" onclick="event.stopPropagation(); ${canClick ? `app.openMatchModal('${currentBracketCatId}','${no}')` : ""}">${no}</button><span>${m.winner ? "確定済" : "未確定"}</span></div>${slotHtml("aka", akaP)}${slotHtml("shiro", shiroP)}</div>`;
+    });
+
+    const finalId = activeB.matchIds[activeB.matchIds.length - 1];
+    const finalM = activeB.matches[finalId];
+    const champ = finalM?.winner ? getPlayer(finalM[finalM.winner]) : null;
+    html += `<div class="champion-box" style="left:${champX}px; top:${Math.max(48, activeB.totalH / 2 - 54)}px;"><div class="champion-label">🏆 優勝</div><div class="champion-name">${escapeHtml(champ ? champ.name : "未確定")}</div><div class="champion-dojo">${escapeHtml(champ ? champ.dojo : "決勝待ち")}</div></div>`;
+
+    canvas.innerHTML = html;
+    drawBracketConnectors(activeB, colX, cardW, champX);
+    applyZoom();
+  }
+
+  function drawBracketConnectors(b, colX, cardW, champX) {
+    const svg = document.getElementById("bracketSvg");
+    const canvas = document.getElementById("bracketCanvas");
+    const cRect = canvas.getBoundingClientRect();
+    const sx = cRect.width ? b.totalW / cRect.width : 1;
+    const sy = cRect.height ? b.totalH / cRect.height : 1;
+
+    const cy = (id, slot) => {
+      const el = canvas.querySelector(`.match-card[data-match="${id}"] .match-slot[data-slot="${slot}"]`);
+      if (!el) return b.graph[id].top + (slot === "aka" ? 45 : 85);
+      const r = el.getBoundingClientRect();
+      return (r.top + r.height / 2 - cRect.top) * sy;
     };
-    renderStandingsCard("kumite", "resultsKumite");
-    renderStandingsCard("kata", "resultsKata");
+
+    const lines = [];
+    const push = (x1, y1, x2, y2, t) => {
+      if (t === "win") lines.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d13438" stroke-width="3.5" stroke-linecap="square"/>`);
+      else if (t === "lose") lines.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#b3b0ad" stroke-width="2" stroke-linecap="square"/>`);
+      else lines.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c8c6c4" stroke-width="2" stroke-dasharray="5,4"/>`);
+    };
+
+    b.matchIds.forEach(no => {
+      const g = b.graph[no];
+      const m = b.matches[no];
+      const x1 = colX(g.col) + cardW;
+      const aY = cy(no, "aka"), sY = cy(no, "shiro"), midY = (aY + sY) / 2;
+      if (g.next) {
+        const ng = b.graph[g.next];
+        const x2 = colX(ng.col);
+        const tY = cy(g.next, g.nextSlot);
+        const ex = x1 + 26;
+        if (!m.winner) { push(x1, midY, ex, midY, "pending"); push(ex, midY, ex, tY, "pending"); push(ex, tY, x2, tY, "pending"); }
+        else {
+          const wY = m.winner === "aka" ? aY : sY;
+          const lY = m.winner === "aka" ? sY : aY;
+          push(x1, wY, ex, wY, "win"); push(ex, wY, ex, tY, "win"); push(ex, tY, x2, tY, "win");
+          push(x1, lY, x1 + 18, lY, "lose");
+        }
+      } else {
+        const targetY = Math.max(48, b.totalH / 2 - 54) + 54;
+        if (!m.winner) push(x1, midY, champX, midY, "pending");
+        else {
+          const wY = m.winner === "aka" ? aY : sY;
+          const lY = m.winner === "aka" ? sY : aY;
+          push(x1, wY, champX, targetY, "win");
+          push(x1, lY, x1 + 18, lY, "lose");
+        }
+      }
+    });
+    svg.innerHTML = lines.join("");
+  }
+
+  function applyZoom() {
+    const b = previewBracket || ensureBracket(currentBracketCatId);
+    const stage = document.getElementById("bracketStage");
+    const canvas = document.getElementById("bracketCanvas");
+    stage.style.width = `${Math.round(b.totalW * zoomScale)}px`;
+    stage.style.height = `${Math.round(b.totalH * zoomScale)}px`;
+    canvas.style.transform = `scale(${zoomScale})`;
+    document.getElementById("zoomLabel").textContent = `${Math.round(zoomScale * 100)}%`;
+  }
+
+  function fitBracket() {
+    const b = previewBracket || ensureBracket(currentBracketCatId);
+    const vp = document.getElementById("bracketViewport");
+    const avail = vp.clientWidth - 36;
+    if (avail > 0) { zoomScale = Math.min(1.0, Math.max(0.35, avail / b.totalW)); applyZoom(); }
+  }
+
+  function renderProgress() {
+    populateCategorySelects();
+    const b = ensureBracket(currentProgressCatId);
+    const ed = canEditResults();
+    document.getElementById("progressTableBody").innerHTML = b.matchIds.map(no => {
+      const m = b.matches[no], g = b.graph[no];
+      const akaP = getPlayer(m.aka), shiroP = getPlayer(m.shiro), winP = m.winner ? getPlayer(m[m.winner]) : null;
+      return `<tr><td><strong>${no}</strong></td><td>${g.round}</td><td><span class="badge badge-aka">赤</span> ${escapeHtml(akaP ? akaP.name : (m.winner ? "BYE" : "未定"))}</td><td><span class="badge badge-shiro">白</span> ${escapeHtml(shiroP ? shiroP.name : (m.winner ? "BYE" : "未定"))}</td><td><span class="badge ${m.winner ? "badge-done" : "badge-pending"}">${m.winner ? "確定" : "未確定"}</span></td><td>${winP ? `<strong style="color:var(--win-red);">✓ ${escapeHtml(winP.name)}</strong>` : (m.winner ? "BYE" : "-")}</td><td><button class="btn btn-sm btn-primary" ${ed ? "" : "disabled"} onclick="app.openMatchModal('${currentProgressCatId}','${no}')">${m.winner ? "訂正" : "入力"}</button></td></tr>`;
+    }).join("");
+  }
+
+  function renderResults() {
+    document.getElementById("resultsCardsGrid").innerHTML = state.categories.map(c => {
+      const b = ensureBracket(c.id);
+      const finalM = b.matches[b.matchIds[b.matchIds.length - 1]];
+      const first = finalM?.winner ? getPlayer(finalM[finalM.winner]) : null;
+      const second = finalM?.winner ? getPlayer(finalM[finalM.winner === "aka" ? "shiro" : "aka"]) : null;
+      return `<div class="card"><div class="card-header"><div class="card-title">${escapeHtml(c.name)}</div><span class="badge ${c.event === 'kumite' ? 'badge-kumite' : 'badge-kata'}">${c.event === 'kumite' ? '組手' : '型'}</span></div><div style="font-size:14px;">🥇 優勝: <strong>${escapeHtml(first ? first.name : "未確定")}</strong><br>🥈 準優勝: <strong>${escapeHtml(second ? second.name : "未確定")}</strong></div></div>`;
+    }).join("");
 
     const rows = [];
-    ["kumite", "kata"].forEach(ev => {
-      Object.entries(state.brackets[ev]).forEach(([no, m]) => {
-        if (m.winner) {
-          const akaP = getPlayer(m.aka);
-          const shiroP = getPlayer(m.shiro);
-          const winP = getPlayer(m[m.winner]);
-          rows.push(`<tr><td><span class="badge ${ev === 'kumite' ? 'badge-kumite' : 'badge-kata'}">${ev === 'kumite' ? '組手' : '型'}</span></td><td><strong>${no}</strong></td><td>${MATCH_GRAPH[no].round}</td><td>${escapeHtml(akaP ? akaP.name : '-')}</td><td>${escapeHtml(shiroP ? shiroP.name : '-')}</td><td><strong style="color:var(--win-red);">✓ ${escapeHtml(winP ? winP.name : '-')}</strong></td><td>${escapeHtml(m.updatedAt || '-')}</td></tr>`);
-        }
+    state.categories.forEach(c => {
+      const b = ensureBracket(c.id);
+      b.matchIds.forEach(no => {
+        const m = b.matches[no];
+        if (!m.winner) return;
+        const a = getPlayer(m.aka), s = getPlayer(m.shiro), w = getPlayer(m[m.winner]);
+        rows.push(`<tr><td>${escapeHtml(c.name)}</td><td><strong>${no}</strong></td><td>${b.graph[no].round}</td><td>${escapeHtml(a ? a.name : "BYE")}</td><td>${escapeHtml(s ? s.name : "BYE")}</td><td><strong style="color:var(--win-red);">✓ ${escapeHtml(w ? w.name : "BYE")}</strong></td><td>${escapeHtml(m.updatedAt || "-")}</td></tr>`);
       });
     });
-    document.getElementById("resultsLogBody").innerHTML = rows.length ? rows.join("") : `<tr><td colspan="7" style="text-align:center; color:var(--text-secondary);">確定済みの試合はまだありません。</td></tr>`;
+    document.getElementById("resultsLogBody").innerHTML = rows.length ? rows.join("") : `<tr><td colspan="7" style="text-align:center; color:var(--text-secondary);">確定試合はありません。</td></tr>`;
   }
 
   function renderPublic() {
     document.getElementById("pubTitle").textContent = state.tournament.name;
     document.getElementById("pubMeta").textContent = `${state.tournament.date} ｜ ${state.tournament.venue} ｜ 主催: ${state.tournament.organizer}`;
-    const summary = (ev, targetId) => {
-      const done = Object.values(state.brackets[ev]).filter(m => m.winner).length;
-      const s = getStandings(ev);
-      document.getElementById(targetId).innerHTML = `<div style="font-size:13px; color:var(--text-secondary); margin-bottom:8px;">試合進行: <strong>${done} / 7</strong> 試合確定</div><div style="font-size:14px;">優勝: <strong>${escapeHtml(s.first ? s.first.name : '決定待ち')}</strong></div><div style="font-size:13px; color:var(--text-secondary); margin-top:4px;">準優勝: ${escapeHtml(s.second ? s.second.name : '決定待ち')}</div>`;
-    };
-    summary("kumite", "pubKumiteSummary");
-    summary("kata", "pubKataSummary");
+    document.getElementById("pubCategoryGrid").innerHTML = state.categories.map(c => {
+      const b = ensureBracket(c.id);
+      const done = b.matchIds.filter(id => b.matches[id].winner).length;
+      const finalM = b.matches[b.matchIds[b.matchIds.length - 1]];
+      const champ = finalM?.winner ? getPlayer(finalM[finalM.winner]) : null;
+      return `<div class="card"><div class="card-header"><div class="card-title">${escapeHtml(c.name)}</div><span class="badge ${c.event === 'kumite' ? 'badge-kumite' : 'badge-kata'}">${c.event === 'kumite' ? '組手' : '型'}</span></div><div style="font-size:13px; color:var(--text-secondary);">進行: <strong>${done}/${b.matchIds.length}</strong></div><div style="font-size:14px; margin-top:6px;">優勝: <strong>${escapeHtml(champ ? champ.name : "決定待ち")}</strong></div></div>`;
+    }).join("");
   }
 
   function renderSettings() {
-    const admin = isAdmin();
-    document.getElementById("resetDataBtn").disabled = !admin;
-    document.getElementById("importJsonBtn").disabled = !admin;
+    const adm = isAdmin();
+    document.getElementById("resetDataBtn").disabled = !adm;
+    document.getElementById("importJsonBtn").disabled = !adm;
   }
 
-  /* Match Modal with Large Red/White Buttons + Confirmation */
-  function openMatchModal(eventKey, matchNo) {
-    const m = state.brackets[eventKey][matchNo];
-    const g = MATCH_GRAPH[matchNo];
-    const akaP = getPlayer(m.aka);
-    const shiroP = getPlayer(m.shiro);
-    document.getElementById("matchModalTitle").textContent = `${eventKey === 'kumite' ? '組手' : '型'} ${matchNo}（${g.round}）結果入力`;
+  function renderAll() {
+    updateRoleBadge();
+    renderDashboard();
+    renderTournamentInfo();
+    renderPlayers();
+    renderBracket();
+    renderProgress();
+    renderResults();
+    renderPublic();
+    renderSettings();
+  }
 
-    const body = document.getElementById("matchModalBody");
-    const footer = document.getElementById("matchModalFooter");
+  /* Match Modal */
+  function openMatchModal(catId, matchNo) {
+    const b = ensureBracket(catId);
+    const m = b.matches[matchNo], g = b.graph[matchNo];
+    const akaP = getPlayer(m.aka), shiroP = getPlayer(m.shiro);
+    document.getElementById("matchModalTitle").textContent = `${matchNo}（${g.round}）結果入力`;
+    const body = document.getElementById("matchModalBody"), footer = document.getElementById("matchModalFooter");
 
     if (!canEditResults()) {
-      body.innerHTML = `<p style="font-size:13px;">現在の権限は<strong>一般閲覧者</strong>です。管理者または記録係に切り替えてください。</p>`;
+      body.innerHTML = `<p>一般閲覧者は編集できません。</p>`;
       footer.innerHTML = `<button class="btn" onclick="app.closeMatchModal()">閉じる</button>`;
-      document.getElementById("matchModal").classList.add("open");
-      return;
+      document.getElementById("matchModal").classList.add("open"); return;
     }
     if (!akaP || !shiroP) {
-      body.innerHTML = `<p style="font-size:13px;">両選手がまだ確定していないため、結果を入力できません。</p>`;
+      body.innerHTML = `<p>両選手が確定していないため入力できません。</p>`;
       footer.innerHTML = `<button class="btn" onclick="app.closeMatchModal()">閉じる</button>`;
-      document.getElementById("matchModal").classList.add("open");
-      return;
+      document.getElementById("matchModal").classList.add("open"); return;
     }
 
-    let selectedSide = m.winner || null;
-    let confirmStep = false;
-    const hasDownstream = g.next && state.brackets[eventKey][g.next].winner;
+    let sel = m.winner || null, confirmStep = false;
+    const hasNextWin = g.next && b.matches[g.next]?.winner;
 
-    const drawModal = () => {
-      const winnerPlayer = selectedSide === "aka" ? akaP : (selectedSide === "shiro" ? shiroP : null);
+    const draw = () => {
+      const wp = sel === "aka" ? akaP : (sel === "shiro" ? shiroP : null);
       body.innerHTML = `
-        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:10px;">勝者ボタンをタップして選択してください。</p>
-        <div class="winner-choice-big aka-btn ${selectedSide === 'aka' ? 'selected' : ''}" id="btnChoiceAka">
-          <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-            <span class="choice-side-tag">赤 AKA</span>
-            <div style="min-width:0;"><div style="font-size:16px; font-weight:800;">${escapeHtml(akaP.name)}</div><div style="font-size:12px; color:var(--text-secondary);">${escapeHtml(akaP.dojo)}</div></div>
-          </div>
-          <span class="choice-check">${selectedSide === 'aka' ? '✓ 選択中' : ''}</span>
-        </div>
-        <div class="winner-choice-big shiro-btn ${selectedSide === 'shiro' ? 'selected' : ''}" id="btnChoiceShiro">
-          <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-            <span class="choice-side-tag">白 SHIRO</span>
-            <div style="min-width:0;"><div style="font-size:16px; font-weight:800;">${escapeHtml(shiroP.name)}</div><div style="font-size:12px; color:var(--text-secondary);">${escapeHtml(shiroP.dojo)}</div></div>
-          </div>
-          <span class="choice-check">${selectedSide === 'shiro' ? '✓ 選択中' : ''}</span>
-        </div>
-        ${hasDownstream ? `<div class="warning-box">⚠ 変更・クリアすると後続の試合（${g.next}以降）もリセットされます。</div>` : ''}
-        ${confirmStep && winnerPlayer ? `
-          <div class="confirm-panel" style="margin-top:12px;">
-            <div style="font-size:13px; font-weight:700; margin-bottom:4px;">確定前の最終確認</div>
-            <div style="font-size:14px;">${matchNo} の勝者を <strong>${selectedSide === 'aka' ? '赤' : '白'}：${escapeHtml(winnerPlayer.name)}</strong> で確定しますか？</div>
-          </div>
-        ` : ''}
+        <div class="winner-choice-big aka-btn ${sel === "aka" ? "selected" : ""}" id="cAka"><div style="display:flex; gap:12px; align-items:center;"><span class="choice-side-tag">赤 AKA</span><div><div style="font-size:16px; font-weight:800;">${escapeHtml(akaP.name)}</div><div style="font-size:12px; color:var(--text-secondary);">${escapeHtml(akaP.dojo)}</div></div></div><span class="choice-check">${sel === "aka" ? "✓ 選択中" : ""}</span></div>
+        <div class="winner-choice-big shiro-btn ${sel === "shiro" ? "selected" : ""}" id="cShiro"><div style="display:flex; gap:12px; align-items:center;"><span class="choice-side-tag">白 SHIRO</span><div><div style="font-size:16px; font-weight:800;">${escapeHtml(shiroP.name)}</div><div style="font-size:12px; color:var(--text-secondary);">${escapeHtml(shiroP.dojo)}</div></div></div><span class="choice-check">${sel === "shiro" ? "✓ 選択中" : ""}</span></div>
+        ${hasNextWin ? `<div class="warning-box">⚠ 変更・クリアすると後続の試合（${g.next}以降）もリセットされます。</div>` : ""}
+        ${confirmStep && wp ? `<div class="confirm-panel" style="margin-top:10px;"><strong>確定前確認:</strong> ${matchNo} の勝者を <strong>${sel === "aka" ? "赤" : "白"}：${escapeHtml(wp.name)}</strong> で確定しますか？</div>` : ""}
       `;
-
       footer.innerHTML = `
-        ${m.winner && !confirmStep ? `<button class="btn btn-danger" id="clearMatchBtn" style="margin-right:auto;">結果クリア</button>` : ''}
-        ${confirmStep
-          ? `<button class="btn" id="backSelectBtn">選び直す</button><button class="btn btn-primary" id="finalSaveMatchBtn">確定する</button>`
-          : `<button class="btn" onclick="app.closeMatchModal()">キャンセル</button><button class="btn btn-primary" id="toConfirmBtn" ${selectedSide ? '' : 'disabled'}>確認へ進む</button>`
-        }
+        ${m.winner && !confirmStep ? `<button class="btn btn-danger" id="clearMatchBtn" style="margin-right:auto;">結果クリア</button>` : ""}
+        ${confirmStep ? `<button class="btn" id="backMatchBtn">選び直す</button><button class="btn btn-primary" id="finalMatchBtn">確定する</button>` : `<button class="btn" onclick="app.closeMatchModal()">キャンセル</button><button class="btn btn-primary" id="nextMatchBtn" ${sel ? "" : "disabled"}>確認へ進む</button>`}
       `;
-
-      document.getElementById("btnChoiceAka").onclick = () => { selectedSide = "aka"; confirmStep = false; drawModal(); };
-      document.getElementById("btnChoiceShiro").onclick = () => { selectedSide = "shiro"; confirmStep = false; drawModal(); };
-
-      const toConfirm = document.getElementById("toConfirmBtn");
-      if (toConfirm) toConfirm.onclick = () => { confirmStep = true; drawModal(); };
-
-      const backBtn = document.getElementById("backSelectBtn");
-      if (backBtn) backBtn.onclick = () => { confirmStep = false; drawModal(); };
-
-      const finalBtn = document.getElementById("finalSaveMatchBtn");
-      if (finalBtn) {
-        finalBtn.onclick = () => {
-          const res = propagateWinner(eventKey, matchNo, selectedSide);
-          saveState();
-          closeMatchModal();
-          renderCurrentView();
-          showToast(res.cleared.length ? `${matchNo} を更新（後続 ${res.cleared.join(", ")} をリセット）` : `${matchNo} の結果を確定しました`);
-        };
-      }
-
-      const clearBtn = document.getElementById("clearMatchBtn");
-      if (clearBtn) {
-        clearBtn.onclick = () => {
-          propagateWinner(eventKey, matchNo, null);
-          saveState();
-          closeMatchModal();
-          renderCurrentView();
-          showToast(`${matchNo} の結果をクリアしました`);
-        };
-      }
+      document.getElementById("cAka").onclick = () => { sel = "aka"; confirmStep = false; draw(); };
+      document.getElementById("cShiro").onclick = () => { sel = "shiro"; confirmStep = false; draw(); };
+      document.getElementById("nextMatchBtn")?.addEventListener("click", () => { confirmStep = true; draw(); });
+      document.getElementById("backMatchBtn")?.addEventListener("click", () => { confirmStep = false; draw(); });
+      document.getElementById("finalMatchBtn")?.addEventListener("click", () => {
+        const res = propagateWinner(catId, matchNo, sel);
+        saveState(); closeMatchModal(); renderAll();
+        showToast(res.cleared.length ? `${matchNo} 更新（後続 ${res.cleared.join(", ")} リセット）` : `${matchNo} 確定`);
+      });
+      document.getElementById("clearMatchBtn")?.addEventListener("click", () => {
+        propagateWinner(catId, matchNo, null); saveState(); closeMatchModal(); renderAll(); showToast(`${matchNo} クリア`);
+      });
     };
-
-    drawModal();
+    draw();
     document.getElementById("matchModal").classList.add("open");
   }
-
   function closeMatchModal() { document.getElementById("matchModal").classList.remove("open"); }
 
-  function openPlayerEdit(playerId) {
+  /* Player CRUD + Impact check */
+  function openPlayerModal(pid) {
     if (!isAdmin()) return;
-    const p = getPlayer(playerId);
-    if (!p) return;
-    document.getElementById("editPlayerId").value = p.id;
-    document.getElementById("editPlayerName").value = p.name;
-    document.getElementById("editPlayerDojo").value = p.dojo;
-    document.getElementById("editPlayerRank").value = p.rank;
+    const kataCats = state.categories.filter(c => c.event === "kata");
+    const kumiteCats = state.categories.filter(c => c.event === "kumite");
+    document.getElementById("pCatKata").innerHTML = `<option value="">未割当</option>` + kataCats.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+    document.getElementById("pCatKumite").innerHTML = `<option value="">未割当</option>` + kumiteCats.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+
+    const p = pid ? getPlayer(pid) : null;
+    document.getElementById("playerModalTitle").textContent = p ? "選手編集" : "選手新規登録";
+    document.getElementById("editPlayerId").value = p ? p.id : "";
+    document.getElementById("pNo").value = p ? p.no : String(state.players.length + 1).padStart(3, "0");
+    document.getElementById("pName").value = p ? p.name : "";
+    document.getElementById("pKana").value = p ? p.kana : "";
+    document.getElementById("pDojo").value = p ? p.dojo : "";
+    document.getElementById("pGrade").value = p ? p.grade : "一般";
+    document.getElementById("pGender").value = p ? p.gender : "男子";
+    document.getElementById("pRank").value = p ? p.rank : "初段";
+    document.getElementById("pEvKata").checked = p ? p.events.includes("kata") : true;
+    document.getElementById("pEvKumite").checked = p ? p.events.includes("kumite") : true;
+    document.getElementById("pCatKata").value = p ? p.categoryKata : (kataCats[0]?.id || "");
+    document.getElementById("pCatKumite").value = p ? p.categoryKumite : (kumiteCats[0]?.id || "");
+    document.getElementById("pSeedKata").value = String(p ? p.seedKata : 0);
+    document.getElementById("pSeedKumite").value = String(p ? p.seedKumite : 0);
     document.getElementById("playerModal").classList.add("open");
   }
-  function closePlayerModal() { document.getElementById("playerModal").classList.remove("open"); }
 
-  function openImportModal(fileName, data) {
-    pendingImportData = data;
-    const kDone = Object.values(data.brackets.kumite).filter(m => m.winner).length;
-    const tDone = Object.values(data.brackets.kata).filter(m => m.winner).length;
-    document.getElementById("importModalBody").innerHTML = `
-      <p style="font-size:13px;">JSONの形式検証に合格しました。現在のローカルデータを以下の内容で上書きします。</p>
-      <div class="preview-box">
-        <div><strong>ファイル名:</strong> ${escapeHtml(fileName)}</div>
-        <div><strong>大会名:</strong> ${escapeHtml(data.tournament.name)}</div>
-        <div><strong>開催日 / 会場:</strong> ${escapeHtml(data.tournament.date)} / ${escapeHtml(data.tournament.venue)}</div>
-        <div><strong>登録選手数:</strong> ${data.players.length}名</div>
-        <div><strong>確定試合数:</strong> 組手 ${kDone}/7、型 ${tDone}/7</div>
-      </div>
-    `;
-    document.getElementById("importModal").classList.add("open");
+  function deletePlayer(pid) {
+    if (!isAdmin()) return;
+    const p = getPlayer(pid);
+    if (!p) return;
+    const affected = [];
+    state.categories.forEach(c => {
+      const b = ensureBracket(c.id);
+      b.matchIds.forEach(no => {
+        const m = b.matches[no];
+        if (m.aka === pid || m.shiro === pid) affected.push(`${c.name} ${no}${m.winner ? "(結果確定済)" : ""}`);
+      });
+    });
+    openConfirmModal("選手削除の影響確認", `<p><strong>${escapeHtml(p.name)}</strong> を削除します。</p>${affected.length ? `<div class="warning-box">影響する試合:<br>${affected.map(escapeHtml).join("<br>")}</div>` : `<p style="font-size:12px; color:var(--text-secondary);">割当試合はありません。</p>`}`, () => {
+      state.players = state.players.filter(x => x.id !== pid);
+      state.categories.forEach(c => {
+        const b = ensureBracket(c.id);
+        b.matchIds.forEach(no => {
+          const m = b.matches[no];
+          if (m.aka === pid) m.aka = null;
+          if (m.shiro === pid) m.shiro = null;
+          if (m.winner) { m.winner = null; m.updatedAt = null; }
+        });
+      });
+      saveState(); renderAll(); showToast("選手を削除しました");
+    });
   }
-  function closeImportModal() { pendingImportData = null; document.getElementById("importModal").classList.remove("open"); }
+
+  /* Category CRUD */
+  function openCategoryModal(cid) {
+    if (!isAdmin()) return;
+    const c = cid ? getCategory(cid) : null;
+    document.getElementById("categoryModalTitle").textContent = c ? "カテゴリー編集" : "カテゴリー追加";
+    document.getElementById("editCategoryId").value = c ? c.id : "";
+    document.getElementById("catEvent").value = c ? c.event : "kumite";
+    document.getElementById("catName").value = c ? c.name : "";
+    document.getElementById("catAge").value = c ? c.age : "一般";
+    document.getElementById("catGender").value = c ? c.gender : "男子";
+    document.getElementById("catWeight").value = c ? c.weight : "無差別";
+    document.getElementById("catDrawMode").value = c ? c.drawMode : "avoid_dojo";
+    document.getElementById("categoryModal").classList.add("open");
+  }
+
+  function deleteCategory(cid) {
+    if (!isAdmin() || state.categories.length <= 1) return;
+    const c = getCategory(cid);
+    openConfirmModal("カテゴリー削除確認", `<p>カテゴリー <strong>${escapeHtml(c.name)}</strong> とその対戦表を削除しますか？</p>`, () => {
+      state.categories = state.categories.filter(x => x.id !== cid);
+      delete state.brackets[cid];
+      saveState(); renderAll(); showToast("カテゴリーを削除しました");
+    });
+  }
+
+  /* Excel Import (Template + Existing Mapping) */
+  const FIELD_LABELS = {
+    no: "選手No.", name: "氏名", kana: "フリガナ", dojo: "所属道場",
+    grade: "学年・年齢", gender: "性別", rank: "段位・級", events: "参加種目",
+    categoryKata: "カテゴリー(型)", categoryKumite: "カテゴリー(組手)",
+    seedKata: "シード(型)", seedKumite: "シード(組手)"
+  };
+
+  function autoDetectMapping(headers) {
+    const map = {};
+    const rules = {
+      no: ["no", "番号", "選手no", "ゼッケン"],
+      name: ["氏名", "名前", "選手名", "name"],
+      kana: ["フリガナ", "カナ", "かな", "kana"],
+      dojo: ["道場", "所属", "支部", "dojo"],
+      grade: ["学年", "年齢", "区分", "grade"],
+      gender: ["性別", "gender"],
+      rank: ["段位", "級", "帯", "rank"],
+      events: ["種目", "参加種目", "events"],
+      categoryKata: ["型カテゴリー", "型cat", "kata"],
+      categoryKumite: ["組手カテゴリー", "組手cat", "kumite"],
+      seedKata: ["型シード", "seedkata"],
+      seedKumite: ["組手シード", "seedkumite"]
+    };
+    Object.keys(FIELD_LABELS).forEach(field => {
+      const idx = headers.findIndex(h => rules[field].some(k => String(h).toLowerCase().includes(k)));
+      map[field] = idx >= 0 ? String(idx) : "";
+    });
+    return map;
+  }
+
+  function renderExcelPreview(mode) {
+    const validCatIds = new Set(state.categories.map(c => c.id));
+    const catByName = new Map(state.categories.map(c => [c.name, c.id]));
+    const seenNos = new Set();
+    let okCount = 0, errCount = 0;
+
+    const resolveCat = (val, fallbackId) => {
+      const s = String(val || "").trim();
+      if (!s) return fallbackId;
+      if (validCatIds.has(s)) return s;
+      if (catByName.has(s)) return catByName.get(s);
+      return null;
+    };
+
+    const rowsHtml = excelRowsCache.map((rawRow, i) => {
+      const getVal = (field) => {
+        const idx = excelMappingCache[field];
+        return idx === "" || idx == null ? "" : String(rawRow[Number(idx)] ?? "").trim();
+      };
+      const no = getVal("no");
+      const name = getVal("name");
+      const kana = getVal("kana");
+      const dojo = getVal("dojo");
+      const grade = getVal("grade") || "一般";
+      const gender = getVal("gender") || "混合";
+      const rank = getVal("rank") || "無級";
+      const evRaw = getVal("events");
+      const events = evRaw ? evRaw.split(/[、,\/・\s]+/).map(x => x.includes("型") || x.toLowerCase() === "kata" ? "kata" : (x.includes("組") || x.toLowerCase() === "kumite" ? "kumite" : "")).filter(Boolean) : ["kata", "kumite"];
+      const catKata = resolveCat(getVal("categoryKata"), state.categories.find(c => c.event === "kata")?.id || "");
+      const catKumite = resolveCat(getVal("categoryKumite"), state.categories.find(c => c.event === "kumite")?.id || "");
+      const seedKata = Number(getVal("seedKata") || 0);
+      const seedKumite = Number(getVal("seedKumite") || 0);
+
+      const errs = [];
+      if (!no) errs.push("No.必須");
+      if (!name) errs.push("氏名必須");
+      if (!dojo) errs.push("道場必須");
+      if (no && seenNos.has(no)) errs.push("CSV内No.重複");
+      if (no) seenNos.add(no);
+      if (!events.length) errs.push("種目不正");
+      if (events.includes("kata") && !catKata) errs.push("型Cat不明");
+      if (events.includes("kumite") && !catKumite) errs.push("組手Cat不明");
+
+      const valid = errs.length === 0;
+      if (valid) okCount++; else errCount++;
+
+      return `<tr class="${valid ? "" : "row-error"}"><td>${i + 1}</td><td><span class="badge ${valid ? "badge-done" : "badge-aka"}">${valid ? "OK" : "ERR"}</span></td><td>${escapeHtml(no)}</td><td>${escapeHtml(name)}</td><td>${escapeHtml(kana)}</td><td>${escapeHtml(dojo)}</td><td>${escapeHtml(grade)}</td><td>${escapeHtml(gender)}</td><td>${escapeHtml(rank)}</td><td>${escapeHtml(events.join(","))}</td><td>${escapeHtml(catKata || "-")}</td><td>${escapeHtml(catKumite || "-")}</td><td style="color:var(--aka-color); font-size:11px;">${escapeHtml(errs.join(" / "))}</td></tr>`;
+    }).join("");
+
+    document.getElementById("excelValidationSummary").innerHTML = `<div style="font-size:12px;">検証結果: <strong>OK ${okCount}件</strong> / <strong>エラー ${errCount}件</strong>（エラー行は登録されません）</div>`;
+    document.getElementById("excelPreviewBody").innerHTML = rowsHtml;
+    document.getElementById("excelModeBadge").textContent = mode === "template" ? "テンプレート方式" : "既存Excelマッピング方式";
+  }
 
   /* Bindings */
-  document.getElementById("roleSelect").addEventListener("change", (e) => {
-    state.role = e.target.value; saveState(); renderCurrentView();
-    showToast(`表示権限を「${e.target.options[e.target.selectedIndex].text}」に切り替えました`);
-  });
-
+  document.getElementById("roleSelect").addEventListener("change", e => { state.role = e.target.value; saveState(); renderAll(); showToast(`権限: ${e.target.options[e.target.selectedIndex].text}`); });
   document.getElementById("saveTournamentBtn").addEventListener("click", () => {
     if (!isAdmin()) return;
-    state.tournament.name = document.getElementById("infoName").value.trim() || state.tournament.name;
-    state.tournament.date = document.getElementById("infoDate").value;
-    state.tournament.venue = document.getElementById("infoVenue").value.trim();
-    state.tournament.organizer = document.getElementById("infoOrganizer").value.trim();
-    state.tournament.note = document.getElementById("infoNote").value.trim();
-    saveState(); renderPublic(); showToast("大会基本情報を保存しました");
+    state.tournament = {
+      name: document.getElementById("infoName").value.trim() || state.tournament.name,
+      date: document.getElementById("infoDate").value,
+      venue: document.getElementById("infoVenue").value.trim(),
+      organizer: document.getElementById("infoOrganizer").value.trim(),
+      note: document.getElementById("infoNote").value.trim()
+    };
+    saveState(); renderPublic(); showToast("大会情報を保存しました");
   });
 
+  document.getElementById("addCategoryBtn").addEventListener("click", () => openCategoryModal(null));
+  document.getElementById("closeCategoryModal").addEventListener("click", () => document.getElementById("categoryModal").classList.remove("open"));
+  document.getElementById("cancelCategoryModal").addEventListener("click", () => document.getElementById("categoryModal").classList.remove("open"));
+  document.getElementById("saveCategoryModal").addEventListener("click", () => {
+    const cid = document.getElementById("editCategoryId").value;
+    const payload = {
+      id: cid || `CAT-${Date.now()}`,
+      event: document.getElementById("catEvent").value,
+      name: document.getElementById("catName").value.trim() || "新規カテゴリー",
+      age: document.getElementById("catAge").value.trim() || "一般",
+      gender: document.getElementById("catGender").value,
+      weight: document.getElementById("catWeight").value.trim() || "指定なし",
+      drawMode: document.getElementById("catDrawMode").value
+    };
+    if (cid) {
+      const idx = state.categories.findIndex(x => x.id === cid);
+      if (idx >= 0) state.categories[idx] = payload;
+    } else {
+      state.categories.push(payload);
+      currentBracketCatId = payload.id;
+    }
+    document.getElementById("categoryModal").classList.remove("open");
+    saveState(); renderAll(); showToast("カテゴリーを保存しました");
+  });
+
+  document.getElementById("addPlayerBtn").addEventListener("click", () => openPlayerModal(null));
   document.getElementById("playerSearch").addEventListener("input", renderPlayers);
-
-  document.querySelectorAll("#bracketTabs .tab-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#bracketTabs .tab-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active"); currentBracketEvent = btn.dataset.event; renderBracket();
-    });
+  document.getElementById("closePlayerModal").addEventListener("click", () => document.getElementById("playerModal").classList.remove("open"));
+  document.getElementById("cancelPlayerModal").addEventListener("click", () => document.getElementById("playerModal").classList.remove("open"));
+  document.getElementById("savePlayerModal").addEventListener("click", () => {
+    const pid = document.getElementById("editPlayerId").value;
+    const events = [];
+    if (document.getElementById("pEvKata").checked) events.push("kata");
+    if (document.getElementById("pEvKumite").checked) events.push("kumite");
+    const rec = {
+      id: pid || `P-${Date.now()}`,
+      no: document.getElementById("pNo").value.trim() || "999",
+      name: document.getElementById("pName").value.trim() || "名称未設定",
+      kana: document.getElementById("pKana").value.trim(),
+      dojo: document.getElementById("pDojo").value.trim() || "未所属",
+      grade: document.getElementById("pGrade").value.trim() || "一般",
+      gender: document.getElementById("pGender").value,
+      rank: document.getElementById("pRank").value.trim() || "無級",
+      events: events.length ? events : ["kumite"],
+      categoryKata: document.getElementById("pCatKata").value,
+      categoryKumite: document.getElementById("pCatKumite").value,
+      seedKata: Number(document.getElementById("pSeedKata").value || 0),
+      seedKumite: Number(document.getElementById("pSeedKumite").value || 0)
+    };
+    if (pid) {
+      const idx = state.players.findIndex(x => x.id === pid);
+      if (idx >= 0) state.players[idx] = rec;
+    } else state.players.push(rec);
+    document.getElementById("playerModal").classList.remove("open");
+    saveState(); renderAll(); showToast("選手情報を保存しました");
   });
 
-  document.querySelectorAll("#progressTabs .tab-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#progressTabs .tab-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active"); currentProgressEvent = btn.dataset.event; renderProgress();
+  // Excel buttons
+  let pendingExcelMode = "template";
+  document.getElementById("downloadTemplateBtn").addEventListener("click", () => {
+    const rows = [
+      ["選手No.", "氏名", "フリガナ", "所属道場", "学年・年齢", "性別", "段位・級", "参加種目", "型カテゴリー", "組手カテゴリー", "型シード", "組手シード"],
+      ["009", "小林 結衣", "コバヤシ ユイ", "青空館", "一般", "女子", "初段", "型,組手", "CAT-KATA-OPEN", "CAT-KUMITE-OPEN", "0", "0"]
+    ];
+    if (window.XLSX) {
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, ws, "選手名簿");
+      XLSX.writeFile(wb, "karate_players_template_v25.xlsx");
+    } else {
+      const csv = rows.map(r => r.map(v => `"${v}"`).join(",")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "karate_players_template_v25.csv"; a.click();
+    }
+    showToast("テンプレートをダウンロードしました");
+  });
+
+  document.getElementById("importTemplateBtn").addEventListener("click", () => { if (!isAdmin()) return; pendingExcelMode = "template"; const inp = document.getElementById("excelFileInput"); inp.value = ""; inp.click(); });
+  document.getElementById("importExistingBtn").addEventListener("click", () => { if (!isAdmin()) return; pendingExcelMode = "existing"; const inp = document.getElementById("excelFileInput"); inp.value = ""; inp.click(); });
+
+  document.getElementById("excelFileInput").addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        let matrix = [];
+        if (window.XLSX) {
+          const wb = XLSX.read(reader.result, { type: "array" });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+        } else {
+          const txt = new TextDecoder().decode(reader.result);
+          matrix = txt.split(/\r?\n/).filter(Boolean).map(line => line.split(",").map(c => c.replace(/^"|"$/g, "").trim()));
+        }
+        if (matrix.length < 2) { alert("データ行が見つかりません。"); return; }
+        excelHeadersCache = matrix[0].map(String);
+        excelRowsCache = matrix.slice(1).filter(r => r.some(c => String(c).trim() !== ""));
+        excelMappingCache = autoDetectMapping(excelHeadersCache);
+
+        document.getElementById("excelFileLabel").textContent = file.name;
+        document.getElementById("excelMappingGrid").innerHTML = Object.keys(FIELD_LABELS).map(field => {
+          const opts = `<option value="">-- 未指定 --</option>` + excelHeadersCache.map((h, i) => `<option value="${i}" ${excelMappingCache[field] === String(i) ? "selected" : ""}>${escapeHtml(h)}</option>`).join("");
+          return `<div class="form-group" style="margin-bottom:0;"><label>${FIELD_LABELS[field]}</label><select class="form-control excel-map-sel" data-field="${field}">${opts}</select></div>`;
+        }).join("");
+        document.querySelectorAll(".excel-map-sel").forEach(sel => sel.addEventListener("change", () => {
+          excelMappingCache[sel.dataset.field] = sel.value;
+          renderExcelPreview(pendingExcelMode);
+        }));
+        document.getElementById("excelMapperPanel").style.display = "block";
+        renderExcelPreview(pendingExcelMode);
+      } catch (err) { alert("Excel/CSVの解析に失敗しました。"); }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  document.getElementById("cancelExcelPanelBtn").addEventListener("click", () => { document.getElementById("excelMapperPanel").style.display = "none"; });
+
+  document.getElementById("applyExcelImportBtn").addEventListener("click", () => {
+    const saveMode = document.getElementById("excelSaveMode").value;
+    const validCatIds = new Set(state.categories.map(c => c.id));
+    const catByName = new Map(state.categories.map(c => [c.name, c.id]));
+    const seenNos = new Set();
+    let added = 0, updated = 0;
+
+    const resolveCat = (val, fallbackId) => {
+      const s = String(val || "").trim();
+      if (!s) return fallbackId;
+      if (validCatIds.has(s)) return s;
+      if (catByName.has(s)) return catByName.get(s);
+      return null;
+    };
+
+    excelRowsCache.forEach((rawRow, i) => {
+      const getVal = (field) => { const idx = excelMappingCache[field]; return idx === "" || idx == null ? "" : String(rawRow[Number(idx)] ?? "").trim(); };
+      const no = getVal("no"), name = getVal("name"), dojo = getVal("dojo");
+      if (!no || !name || !dojo || seenNos.has(no)) return;
+      seenNos.add(no);
+      const evRaw = getVal("events");
+      const events = evRaw ? evRaw.split(/[、,\/・\s]+/).map(x => x.includes("型") || x.toLowerCase() === "kata" ? "kata" : (x.includes("組") || x.toLowerCase() === "kumite" ? "kumite" : "")).filter(Boolean) : ["kata", "kumite"];
+      const catKata = resolveCat(getVal("categoryKata"), state.categories.find(c => c.event === "kata")?.id || "");
+      const catKumite = resolveCat(getVal("categoryKumite"), state.categories.find(c => c.event === "kumite")?.id || "");
+      if (!events.length || (events.includes("kata") && !catKata) || (events.includes("kumite") && !catKumite)) return;
+
+      const existingIdx = state.players.findIndex(p => p.no === no);
+      const rec = {
+        id: existingIdx >= 0 ? state.players[existingIdx].id : `P-${Date.now()}-${i}`,
+        no, name,
+        kana: getVal("kana"),
+        dojo,
+        grade: getVal("grade") || "一般",
+        gender: getVal("gender") || "混合",
+        rank: getVal("rank") || "無級",
+        events,
+        categoryKata: catKata || "",
+        categoryKumite: catKumite || "",
+        seedKata: Number(getVal("seedKata") || 0),
+        seedKumite: Number(getVal("seedKumite") || 0)
+      };
+      if (existingIdx >= 0) {
+        if (saveMode === "upsert") { state.players[existingIdx] = rec; updated++; }
+      } else {
+        state.players.push(rec); added++;
+      }
     });
+
+    saveState();
+    document.getElementById("excelMapperPanel").style.display = "none";
+    renderAll();
+    showToast(`取込完了: 新規 ${added}件 / 更新 ${updated}件`);
+  });
+
+  // Bracket controls
+  document.getElementById("bracketCategorySelect").addEventListener("change", e => { currentBracketCatId = e.target.value; previewBracket = null; renderBracket(); });
+  document.getElementById("progressCategorySelect").addEventListener("change", e => { currentProgressCatId = e.target.value; renderProgress(); });
+
+  document.getElementById("generateBracketBtn").addEventListener("click", () => {
+    if (!isAdmin()) return;
+    const cat = getCategory(currentBracketCatId);
+    const mode = document.getElementById("drawModeSelect").value;
+    const participants = getCategoryParticipants(currentBracketCatId);
+    if (participants.length < 2) { showToast("抽選には2名以上の参加選手が必要です"); return; }
+    const seeds = Object.fromEntries(participants.map(p => [p.id, cat.event === "kata" ? p.seedKata : p.seedKumite]));
+    const dojos = Object.fromEntries(participants.map(p => [p.id, p.dojo]));
+    previewBracket = { confirmed: false, ...buildBracketStructure(participants.map(p => p.id), mode, seeds, dojos) };
+    renderBracket();
+    showToast("抽選プレビューを生成しました");
+  });
+
+  document.getElementById("confirmBracketBtn").addEventListener("click", () => {
+    if (!isAdmin() || !previewBracket) return;
+    const existing = ensureBracket(currentBracketCatId);
+    const hasDone = existing.matchIds.some(id => existing.matches[id].winner);
+    const applyConfirm = () => {
+      state.brackets[currentBracketCatId] = { ...previewBracket, confirmed: true };
+      previewBracket = null;
+      saveState(); renderAll();
+      showToast("組み合わせを確定しました");
+    };
+    if (hasDone) {
+      openConfirmModal("組み合わせ変更の影響確認", `<div class="warning-box">現在の対戦表には確定済み結果があります。新しい組み合わせで上書きすると結果がリセットされます。</div>`, applyConfirm);
+    } else applyConfirm();
+  });
+
+  document.getElementById("executeSwapBtn").addEventListener("click", () => {
+    if (!isAdmin()) return;
+    const b = previewBracket || ensureBracket(currentBracketCatId);
+    const mA = document.getElementById("swapMatchA").value, sA = document.getElementById("swapSlotA").value;
+    const mB = document.getElementById("swapMatchB").value, sB = document.getElementById("swapSlotB").value;
+    const tmp = b.matches[mA][sA];
+    b.matches[mA][sA] = b.matches[mB][sB];
+    b.matches[mB][sB] = tmp;
+    b.matches[mA].winner = null; b.matches[mB].winner = null;
+    renderBracket();
+    showToast("1回戦枠を入れ替えました");
   });
 
   document.getElementById("zoomInBtn").addEventListener("click", () => { zoomScale = Math.min(1.4, +(zoomScale + 0.15).toFixed(2)); applyZoom(); });
-  document.getElementById("zoomOutBtn").addEventListener("click", () => { zoomScale = Math.max(0.4, +(zoomScale - 0.15).toFixed(2)); applyZoom(); });
+  document.getElementById("zoomOutBtn").addEventListener("click", () => { zoomScale = Math.max(0.35, +(zoomScale - 0.15).toFixed(2)); applyZoom(); });
   document.getElementById("zoomResetBtn").addEventListener("click", () => { zoomScale = 1.0; applyZoom(); });
   document.getElementById("zoomFitBtn").addEventListener("click", fitBracket);
 
   document.getElementById("closeMatchModal").addEventListener("click", closeMatchModal);
   document.getElementById("matchModal").addEventListener("click", e => { if (e.target.id === "matchModal") closeMatchModal(); });
-  document.getElementById("closePlayerModal").addEventListener("click", closePlayerModal);
-  document.getElementById("cancelPlayerModal").addEventListener("click", closePlayerModal);
-  document.getElementById("closeOtherMenuModal").addEventListener("click", closeOtherMenuModal);
-  document.getElementById("otherMenuModal").addEventListener("click", e => { if (e.target.id === "otherMenuModal") closeOtherMenuModal(); });
+  document.getElementById("closeConfirmModal").addEventListener("click", closeConfirmModal);
+  document.getElementById("cancelConfirmModal").addEventListener("click", closeConfirmModal);
+  document.getElementById("execConfirmModal").addEventListener("click", () => { const fn = confirmCallback; closeConfirmModal(); if (fn) fn(); });
+  document.getElementById("closeOtherMenuModal").addEventListener("click", () => document.getElementById("otherMenuModal").classList.remove("open"));
 
-  document.getElementById("savePlayerModal").addEventListener("click", () => {
-    const p = getPlayer(document.getElementById("editPlayerId").value);
-    if (p) {
-      p.name = document.getElementById("editPlayerName").value.trim() || p.name;
-      p.dojo = document.getElementById("editPlayerDojo").value.trim() || p.dojo;
-      p.rank = document.getElementById("editPlayerRank").value.trim() || p.rank;
-      saveState(); closePlayerModal(); renderCurrentView(); showToast("選手情報を更新しました");
-    }
-  });
-
+  // JSON Export / Import (Ver.2.4 compatible)
   document.getElementById("exportJsonBtn").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "karate_demo_data_v24.json"; a.click();
-    URL.revokeObjectURL(url); showToast("JSONファイルをエクスポートしました");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "karate_data_v25.json"; a.click();
+    showToast("JSONをエクスポートしました");
   });
-
-  document.getElementById("importJsonBtn").addEventListener("click", () => {
-    if (!isAdmin()) return;
-    const input = document.getElementById("importJsonFile");
-    input.value = ""; input.click();
-  });
-
+  document.getElementById("importJsonBtn").addEventListener("click", () => { if (!isAdmin()) return; const inp = document.getElementById("importJsonFile"); inp.value = ""; inp.click(); });
   document.getElementById("importJsonFile").addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result || ""));
-        const res = validateAndNormalizeImport(parsed);
-        if (!res.valid) { alert("JSON検証エラー:\n・" + res.errors.join("\n・")); return; }
-        openImportModal(file.name, res.data);
-      } catch (err) { alert("JSONの読み込みに失敗しました。"); }
+        const res = validateAndMigrateJson(JSON.parse(String(reader.result || "")));
+        if (!res.valid) { alert("JSON検証エラー（既存データは保持されます）:\n・" + res.errors.join("\n・")); return; }
+        openConfirmModal("JSONインポート事前確認", `<div class="preview-box"><div><strong>ファイル:</strong> ${escapeHtml(file.name)}</div><div><strong>大会名:</strong> ${escapeHtml(res.data.tournament.name)}</div><div><strong>選手数:</strong> ${res.data.players.length}名</div><div><strong>カテゴリー数:</strong> ${res.data.categories.length}</div></div>`, () => {
+          state = res.data;
+          currentBracketCatId = state.categories[0]?.id || "";
+          currentProgressCatId = currentBracketCatId;
+          saveState(); renderAll(); showToast("JSONデータを復元しました");
+        });
+      } catch (err) { alert("JSONの読み込みに失敗しました（既存データは保持されます）。"); }
     };
     reader.readAsText(file, "utf-8");
   });
 
-  document.getElementById("closeImportModal").addEventListener("click", closeImportModal);
-  document.getElementById("cancelImportModal").addEventListener("click", closeImportModal);
-  document.getElementById("confirmImportModal").addEventListener("click", () => {
-    if (!pendingImportData) return;
-    state = pendingImportData; saveState(); closeImportModal(); renderCurrentView();
-    showToast("JSONデータをインポートして反映しました");
-  });
-
   document.getElementById("resetDataBtn").addEventListener("click", () => {
     if (!isAdmin()) return;
-    if (confirm("デモデータを初期状態に戻しますか？")) {
-      state = createInitialState(); saveState(); renderCurrentView(); showToast("デモデータを初期化しました");
-    }
+    openConfirmModal("デモデータ初期化確認", `<p>全データを初期デモ状態へ戻しますか？</p>`, () => {
+      state = createInitialState();
+      currentBracketCatId = state.categories[0].id;
+      currentProgressCatId = state.categories[0].id;
+      saveState(); renderAll(); showToast("初期化しました");
+    });
   });
 
-  window.app = { navigate, navigateFromOther, openMatchModal, closeMatchModal, openPlayerEdit };
+  window.app = {
+    navigate,
+    openOtherMenu: () => {
+      const ids = ["tournament-info", "players", "public", "settings"];
+      document.getElementById("otherMenuGrid").innerHTML = ids.map(id => {
+        const n = NAV_ITEMS.find(x => x.id === id);
+        return `<button type="button" class="other-menu-btn" onclick="document.getElementById('otherMenuModal').classList.remove('open'); app.navigate('${id}');">${n.icon} ${n.label}</button>`;
+      }).join("");
+      document.getElementById("otherMenuModal").classList.add("open");
+    },
+    openMatchModal,
+    closeMatchModal,
+    openPlayerModal,
+    deletePlayer,
+    openCategoryModal,
+    deleteCategory
+  };
+
   renderNav();
-  renderCurrentView();
+  renderAll();
 })();
 </script>
 </body>
